@@ -1965,6 +1965,8 @@
 <link rel="stylesheet" href="midnight.css?v=3.22.1">
 <link rel="stylesheet" href="game-ui.css?v=3.23.3">
 <link rel="stylesheet" href="poster.css?v=3.24.0">
+<link rel="stylesheet" href="maintenance.css?v=3.26.0">
+<script src="maintenance.js?v=3.26.0"></script>
 </head>
 <body>
 
@@ -2242,7 +2244,27 @@
     <button class="dash-utility-btn import" onclick="document.getElementById('backupFileInput').click()">↑ 備份匯入</button>
     <input type="file" id="backupFileInput" accept="application/json" style="display:none;" onchange="importBackup(this.files[0])">
     <button class="dash-utility-btn report" onclick="openExportModal()">▥ 下載報告</button>
+    <button class="dash-utility-btn" onclick="refreshSystemHealth326_(this)">檢查系統狀態</button>
+    <button class="dash-utility-btn" onclick="document.getElementById('handoffReview326').hidden=false">核對總務通知</button>
+    <button class="dash-utility-btn" onclick="document.getElementById('notificationReview326').hidden=false">核對背景通知</button>
   </div>
+  <section id="systemHealth326" class="health-panel326" aria-label="系統狀態" aria-live="polite" hidden></section>
+  <section id="handoffReview326" class="health-panel326" aria-label="核對總務通知" hidden>
+    <p>僅在轉交結果不明時使用。請先核對收件或執行紀錄，再記錄處理結果。</p>
+    <div class="health-review-form326">
+      <label>案件編號<input id="handoffCaseId326" maxlength="120" autocomplete="off" placeholder="輸入案件編號"></label>
+      <button type="button" class="dash-utility-btn" onclick="loadHandoffReview326_(this)">查詢轉交狀態</button>
+    </div>
+    <div id="handoffReviewResult326" aria-live="polite"></div>
+  </section>
+  <section id="notificationReview326" class="health-panel326" aria-label="核對背景通知" hidden>
+    <p>每次分批查詢 Teams 或營運通知。沒有列出不代表全部已完成；請先確認實際寄送結果，再記錄核對依據。</p>
+    <div class="health-review-actions326">
+      <button type="button" class="dash-utility-btn" onclick="loadNotificationReviews326_('teams',this)">查看下一批 Teams 通知</button>
+      <button type="button" class="dash-utility-btn" onclick="loadNotificationReviews326_('operations',this)">查看下一批營運通知</button>
+    </div>
+    <div id="notificationReviewResult326" aria-live="polite"></div>
+  </section>
   <div class="dash-year-row" style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
     <span class="dash-year-label" style="font-size:12px;color:#888;font-weight:600;">年份</span>
     <select id="yearSelector" onchange="onYearChange()" style="padding:5px 10px;border:1.5px solid #e8e8e8;border-radius:20px;font-size:13px;font-family:inherit;background:white;cursor:pointer;color:#444;">
@@ -4677,18 +4699,70 @@ function quickCloseCaseType_() {
 }
 
 async function sendGeneralAffairsHandoff_(c,payload,btn,onSuccess) {
-  if(!confirm('確定轉請總務處理？\n\n系統會寄信給 Jason、Cindy，並副本給 Paul；寄送成功後才自動結案。若寄信失敗，案件會保留在待處理。'))return;
   const originalText=btn?btn.textContent:'';
-  if(btn){btn.disabled=true;btn.textContent='寄信並結案中…';}
-  try{
-    const data=await callApi({...payload,action:'handoffGeneralAffairs',caseId:c.caseId,rowHint:c.rowIndex,operationId:makeCloseOperationId_()},60000);
-    if(!data||!data.success)throw new Error((data&&data.message)||'總務通知尚未完成，請稍後重試');
-    applyServerCasePatch_(data.case,data.version);
+  const pendingKey='aspire-handoff326:'+c.caseId;
+  let operationId='',attempted=false;
+  const review=(message)=>{
+    const input=document.getElementById('handoffCaseId326');
+    if(input)input.value=c.caseId;
+    showToast(message+'；請至後台「核對總務通知」查看結果');
+  };
+  const finish=(data)=>{
+    if(data.case)applyServerCasePatch_(data.case,data.version);
+    try{sessionStorage.removeItem(pendingKey);}catch(ignore){}
     showToast('✓ '+(data.message||'已通知總務並完成結案'));
     playRepairSuccessBurst_();
     if(typeof onSuccess==='function')onSuccess();
-  }catch(e){
-    showToast('❌ '+(e.message||'總務通知尚未完成，案件仍為待處理'));
+  };
+  if(btn){btn.disabled=true;btn.textContent='確認轉交狀態…';}
+  try{
+    // A lookup is mandatory even after a page reload or from another browser.
+    // Failure/unknown state never means it is safe to send again.
+    const status=await callApi({action:'getHandoffStatus326',caseId:c.caseId},30000);
+    if(!status||!status.success||!status.handoff)throw new Error(status?.message||'目前無法確認轉交狀態，尚未再次寄信');
+    const h=status.handoff;
+    let request;
+    if(h.hasRecord&&h.state==='committed'&&Number(c.closeRevision)<=Number(h.preparedCloseRevision)+1){
+      request={action:'handoffGeneralAffairs',caseId:c.caseId,operationId:h.operationId,resume:true};
+    }else if(h.hasRecord&&['sent','committing'].includes(h.state)){
+      if(!confirm('總務通知已確認寄送。是否繼續完成這次結案？\n\n這個動作不會重新寄信。'))return;
+      request={action:'handoffGeneralAffairs',caseId:c.caseId,operationId:h.operationId,resume:true};
+    }else if(h.hasRecord&&h.state==='prepared'){
+      review('這次轉交已保存，請先核對既有內容後再繼續');return;
+    }else if(h.hasRecord&&!['committed','released','cancelled'].includes(h.state)){
+      review('已有轉交作業，寄送結果需先確認，系統未再次寄信');return;
+    }else{
+      if(h.hasRecord&&h.state==='released'&&!h.canStartNew){
+        review('此案曾解除轉交保護，請先核對既有寄送紀錄');return;
+      }
+      if(typeof c.workToken!=='string'||!Number.isSafeInteger(c.closeRevision))throw new Error('請重新整理案件後再轉總務');
+      if(!confirm('確定轉請總務處理？\n\n系統會寄信給 Jason、Cindy，並副本給 Paul；確認寄送成功後才結案。若結果不明，請先核對轉交狀態。'))return;
+      try{operationId=sessionStorage.getItem(pendingKey)||'';}catch(ignore){}
+      if(h.hasRecord&&operationId===h.operationId)operationId='';
+      if(!/^[-A-Za-z0-9_]{8,100}$/.test(operationId))operationId=makeCloseOperationId_();
+      // Retain only an operation identifier. Email, draft, token and case content
+      // are not copied to browser storage. The server stores the immutable draft.
+      try{sessionStorage.setItem(pendingKey,operationId);}catch(ignore){}
+      request={...payload,action:'handoffGeneralAffairs',caseId:c.caseId,rowHint:c.rowIndex,operationId,handoffProtocol:2,expectedCloseRevision:c.closeRevision,workExpectedToken:c.workToken};
+    }
+    attempted=true;
+    if(btn)btn.textContent=request.resume?'確認結案結果…':'寄信並結案中…';
+    const data=await callApi(request,60000);
+    if(data&&data.success){finish(data);return;}
+    if(data?.handoff?.hasRecord){review(data.message||'轉交結果待確認');return;}
+    throw new Error(data?.message||'轉交結果待確認');
+  }catch(error){
+    if(attempted){
+      // Query the receipt once; never repeat a mutation after a timeout.
+      try{
+        const status=await callApi({action:'getHandoffStatus326',caseId:c.caseId},30000);
+        const h=status?.success?status.handoff:null;
+        if(h?.hasRecord&&h.state==='committed'){
+          review('這次轉交已完成，請重新整理案件確認最新狀態');return;
+        }
+      }catch(ignore){}
+      review('轉交結果待確認，請勿直接重寄');
+    }else showToast('❌ '+(error.message||'目前無法確認轉交狀態，尚未寄信'));
   }finally{
     if(btn&&document.body.contains(btn)){btn.disabled=false;btn.textContent=originalText;}
   }
@@ -5169,10 +5243,10 @@ async function downloadBackup(btn) {
   try {
     // 不再依賴前端手上的allCases(可能是舊資料、也可能只進過管理頁完全沒載入過)，
     // 使用者實際按下這顆按鈕時才向後端要一次完整、含照片網址的資料
-    const data = await callReadApi_({ action:'getFullBackup' }, 60000);
+    const data = await callApi({ action:'getFullBackup' }, 60000);
     if (!data.success) throw new Error(data.message || '備份資料取得失敗');
     if (!data.cases || !data.cases.length) { showToast('沒有可備份的資料'); return; }
-    const payload = { exportedAt: data.exportedAt, count: data.count, cases: data.cases };
+    const payload = { backupSchemaVersion: data.backupSchemaVersion, exportedAt: data.exportedAt, count: data.count, cases: data.cases };
     const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -5187,48 +5261,65 @@ async function downloadBackup(btn) {
     showToast('✓ 備份已下載');
   } catch(e) {
     console.error('downloadBackup 失敗:', e);
-    showToast('❌ 備份下載失敗，請稍後再試');
+    showToast('備份下載失敗：'+(e.message||'請稍後再試'));
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '💾 下載備份'; }
   }
-  if (btn) { btn.disabled = false; btn.textContent = '💾 下載備份'; }
 }
 
+let backupImportBusy325_ = false;
 async function importBackup(file) {
-  if (!file) return;
-  if (!confirm('匯入備份將會把檔案內的所有案件還原到系統，可能與現有資料合併或覆蓋，確定要繼續嗎？')) {
-    document.getElementById('backupFileInput').value = '';
-    return;
-  }
+  if (!file || backupImportBusy325_) return;
+  backupImportBusy325_=true;
+  let attempted=false,confirmed=0,existing=0;
   try {
-    const text = await file.text();
-    const payload = JSON.parse(text);
-    const cases = Array.isArray(payload) ? payload : payload.cases;
-    if (!Array.isArray(cases) || !cases.length) { showToast('備份檔案格式錯誤或無資料'); return; }
-    showToast('匯入中，請稍候…');
-    // 匯入也是有副作用的寫入，統一走 callApi：不自動 retry，但共用 HTTP/空內容/JSON/登入過期處理。
-    const data = await callApi({ action:'import', cases }, 90000);
-    if (data.success) {
-      const skipMsg = data.skipped ? `，略過重複 ${data.skipped} 筆` : '';
-      showToast('✓ 匯入完成，新增 '+data.imported+' 筆'+skipMsg);
-      lastCasesServerVersion = null;
-      clearCasesCache();
-      dashboardSnapshot = null;
-      dashboardCube = null;
-      dashboardVersions = null;
-      dashboardDatasetKey = '';
-      locationStatsMemoryCache.clear();
-      lastDashboardLoadTime = 0;
-      fullHistoryCasesCache_ = null;
-      fullHistoryCasesLoadedAt_ = 0;
-      try { localStorage.removeItem(DASHBOARD_SNAPSHOT_CACHE_KEY); } catch(e) {}
-      await loadCases(true);
-    } else {
-      showToast('匯入失敗：'+(data.message||'未知錯誤'));
+    if(file.size>10*1024*1024)throw new Error('備份超過 10 MB，請先由管理員分批處理');
+    const payload=JSON.parse(await file.text());
+    const cases=Array.isArray(payload)?payload:payload.cases;
+    if(!Array.isArray(cases)||!cases.length||cases.length>10000)throw new Error('備份須包含 1 至 10,000 件案件');
+    const ids=cases.map(c=>c&&typeof c.caseId==='string'?c.caseId.trim():'');
+    if(ids.some(id=>!id)||new Set(ids).size!==ids.length)throw new Error('備份有缺少或重複的案件編號，尚未匯入');
+    if(!confirm('只補入系統缺少的案件；主表及封存表已有的案件均保留現有內容，不會覆蓋。確定匯入？'))return;
+    const check=async batch=>{
+      const result=await callApi({action:'getImportReceipts325',caseIds:batch.map(c=>c.caseId)},30000);
+      if(!result.success||!Array.isArray(result.existingIds)||!Array.isArray(result.missingIds))throw new Error('無法確認匯入狀態，請確認後端已更新並稍後重試');
+      const present=new Set(result.existingIds),absent=new Set(result.missingIds);
+      if(batch.some(c=>present.has(c.caseId)===absent.has(c.caseId)))throw new Error('匯入狀態不完整，已停止傳送');
+      return {present,absent};
+    };
+    for(let offset=0;offset<cases.length;offset+=100){
+      const batch=cases.slice(offset,offset+100),before=await check(batch);
+      existing+=batch.filter(c=>before.present.has(c.caseId)).length;
+      const missing=batch.filter(c=>before.absent.has(c.caseId));
+      if(missing.length){
+        attempted=true;
+        let reply;
+        try{reply=await callApi({action:'import',cases:missing},90000);}catch(e){reply=null;}
+        // Even after a timeout, query stable case IDs before any further write.
+        const after=await check(missing);
+        confirmed+=missing.filter(c=>after.present.has(c.caseId)).length;
+        if(after.absent.size)throw new Error((reply&&reply.message?reply.message+'；':'')+'仍有案件未確認匯入。可重新選擇同一備份，系統會先核對再補入');
+        if(reply&&reply.success===false)throw new Error('本批案件已確認存在，但系統同步仍待確認；已停止後續批次。'+(reply.message||'請管理員檢查'));
+      }
+      showToast('已核對 '+Math.min(offset+100,cases.length)+'／'+cases.length+' 件');
     }
+    showToast('匯入完成，已確認補入 '+confirmed+' 件，保留原有 '+existing+' 件');
   } catch(e) {
-    showToast('匯入失敗，檔案格式錯誤或連線問題');
+    showToast('匯入已停止：'+(e instanceof SyntaxError?'檔案不是有效的 JSON':e.message||'連線問題')+'（已確認補入 '+confirmed+' 件）。現有資料已保留');
+  } finally {
+    backupImportBusy325_=false;
+    document.getElementById('backupFileInput').value='';
+    if(attempted){
+      lastCasesServerVersion=null;clearCasesCache();
+      dashboardSnapshot=null;dashboardCube=null;dashboardVersions=null;dashboardDatasetKey='';
+      locationStatsMemoryCache.clear();lastDashboardLoadTime=0;
+      fullHistoryCasesCache_=null;fullHistoryCasesLoadedAt_=0;
+      try{localStorage.removeItem(DASHBOARD_SNAPSHOT_CACHE_KEY);}catch(e){}
+      try{await loadCases(true);}catch(e){}
+    }
   }
-  document.getElementById('backupFileInput').value = '';
 }
+
 
 // ── 後台統計 ──
 let dashboardSnapshot = null; // 目前棟別正在顯示的 Aggregate
