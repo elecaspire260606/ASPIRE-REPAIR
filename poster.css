@@ -18,15 +18,15 @@
  .nav .nav-tab.active .nav-glyph{color:var(--gold)}
  .stats-bar{background:#302b3c;color:#ede2de}
  .page .page-hero,#page-form .page-hero,#page-mgr .page-hero,#page-rooms .page-hero{
-  isolation:isolate;position:relative;background-color:#35303f;
-  background-image:linear-gradient(90deg,#312b39 5%,#372e3e 35%,#45344888 57%,transparent 76%),var(--poster-art);
-  background-repeat:no-repeat;background-size:cover,auto 240px;background-position:center,right top;border:2px solid #282230;
+  isolation:isolate;position:relative;background-color:#35303f;padding-bottom:48px;
+  background-image:linear-gradient(90deg,#35303f 0%,#35303f99 16%,transparent 45%),var(--poster-art);
+  background-repeat:no-repeat;background-size:427px 100%,auto 240px;background-position:right top,right top;border:2px solid #282230;
   border-left:5px solid var(--gold);border-radius:7px;box-shadow:3px 4px 0 #231f2ba8;min-height:170px
  }
  .page .page-hero::before,.page .page-hero::after{display:none}
  .page .page-hero .page-title,#page-rooms .page-hero .page-title{color:#fff4dc;font-size:clamp(23px,2.1vw,34px);font-weight:900;letter-spacing:.045em;text-shadow:2px 2px 0 #28212e}
  .page .page-hero .page-desc,.page-hero-date,.page-hero-meta{color:#fff2df;text-shadow:0 1px 3px #201b26}
- #heroTools,#gameEffectsToggle{position:relative;z-index:1}
+ #heroTools{position:absolute!important;left:20px;right:auto;bottom:8px;top:auto;z-index:1} #gameEffectsToggle{position:absolute!important;left:76px;right:auto;bottom:8px;top:auto;z-index:1}
  .page .card,#page-form .form-module,#page-mgr .dispatch-controls,#page-rooms .v-panel,.lock-box,.game-progress,.game-review{
   background:var(--game-panel);border-color:#8c7689;border-radius:8px;box-shadow:inset 0 1px #fff0df17,2px 3px 0 #241f2c66
  }
