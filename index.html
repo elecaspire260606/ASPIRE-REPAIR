@@ -1967,6 +1967,16 @@
 <link rel="stylesheet" href="poster.css?v=3.26.2">
 <link rel="stylesheet" href="maintenance.css?v=3.26.0">
 <script src="maintenance.js?v=3.26.0"></script>
+<style>
+  /* Keep the purple case surface on touch devices, where hover can persist after a tap. */
+  @media screen {
+    #caseList .case-card .case-collapsed:hover { background:transparent; }
+    @media (hover:hover) and (pointer:fine) {
+      #caseList .case-card .case-collapsed:hover { background:rgba(248,206,134,.07); }
+    }
+    #caseList .case-card .case-collapsed:active { background:rgba(248,206,134,.07); }
+  }
+</style>
 </head>
 <body>
 
