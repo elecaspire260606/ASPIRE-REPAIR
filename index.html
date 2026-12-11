@@ -2605,18 +2605,40 @@ async function readCaseSyncBase_(isCurrent = () => true) {
   } catch (_) { return null; }
 }
 function assembleCaseSync_(data, base) {
-  if (data.syncMode !== 'delta') {
-    if (!Array.isArray(data.cases)) throw new Error('案件資料不完整，請重新整理');
-    return data.cases;
-  }
-  if (!base || data.baseVersion !== base.version || !Array.isArray(data.cases) || !Array.isArray(data.order) || !Array.isArray(data.removed)) throw new Error('同步基準不符，請重新整理');
+  // Validate before Map insertion: duplicate records must never silently overwrite each other.
+  const invalid = () => { throw new Error('案件資料不完整或編號重複，請重新整理'); };
+  const idOf = id => {
+    if (typeof id !== 'string' && !(typeof id === 'number' && Number.isSafeInteger(id))) invalid();
+    const value = String(id);
+    if (!value.trim() || value !== value.trim()) invalid();
+    return value;
+  };
+  const uniqueIds = values => {
+    if (!Array.isArray(values)) invalid();
+    const ids = values.map(idOf);
+    if (new Set(ids).size !== ids.length) invalid();
+    return ids;
+  };
+  const caseIds = cases => {
+    if (!Array.isArray(cases)) invalid();
+    return uniqueIds(cases.map(c => {
+      if (!c || typeof c !== 'object' || Array.isArray(c)) invalid();
+      return c.caseId;
+    }));
+  };
+  if (!data || typeof data !== 'object') invalid();
+  const changedIds = caseIds(data.cases);
+  if (data.syncMode !== 'delta') return data.cases;
+  if (!base || data.baseVersion !== base.version) throw new Error('同步基準不符，請重新整理');
   if(data.syncProtocol===2&&!sameCursor317_(data.baseCursor,base.cursor))throw new Error('同步游標不符');
-  const byId = new Map(base.cases.map(c => [String(c.caseId), c]));
-  data.removed.forEach(id => byId.delete(id));
-  data.cases.forEach(c => byId.set(String(c.caseId), c));
-  const unique = new Set(data.order);
-  if (unique.size !== data.order.length || unique.size !== byId.size || data.order.some(id => !byId.has(id))) throw new Error('案件資料不完整，請重新整理');
-  return data.order.map(id => byId.get(id));
+  const baseIds = caseIds(base.cases), removed = uniqueIds(data.removed), order = uniqueIds(data.order);
+  const removedSet = new Set(removed);
+  if (changedIds.some(id => removedSet.has(id))) invalid();
+  const byId = new Map(baseIds.map((id,i) => [id,base.cases[i]]));
+  removed.forEach(id => byId.delete(id));
+  changedIds.forEach((id,i) => byId.set(id,data.cases[i]));
+  if (order.length !== byId.size || order.some(id => !byId.has(id))) invalid();
+  return order.map(id => byId.get(id));
 }
 function caseCacheAge_(minutes) {
   if (minutes < 1) return '上次';
@@ -2668,6 +2690,7 @@ function loadCacheByKey_(key) {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.cases)) return null;
+    assembleCaseSync_({cases:parsed.cases}, null);
     return parsed; // { version, savedAt, cases }
   } catch(e) {
     // JSON壞掉或localStorage不可用，安靜清掉損壞的快取，不讓頁面報錯
@@ -3446,6 +3469,12 @@ async function _loadCasesImpl(force, closedLimitOverride) {
     try {base=await caseSyncStageWait_(()=>readCaseSyncBase_(()=>acceptBase&&mySeq===loadCasesRequestSeq),5000);}
     catch(_){baselineFallback=true;}
     finally {acceptBase=false;}
+    if (base) {
+      try {
+        assembleCaseSync_({cases:base.cases}, null);
+        if (base.protocol===2 && !validCaseBase317_(base)) throw new Error('同步基準已失效');
+      } catch (_) {base=null;baselineFallback=true;}
+    }
   }
   if (mySeq !== loadCasesRequestSeq) return;
   checkDeadline();
@@ -3464,9 +3493,9 @@ async function _loadCasesImpl(force, closedLimitOverride) {
     // A malformed delta retries through the same existing retry budget, using a full snapshot.
     if (result.changed !== false) {
       try { assembleCaseSync_(result, base); }
-      catch (e) { readParams.sync = {protocol:2}; throw e; }
+      catch (e) { base=null;readParams.sync = {protocol:2}; throw e; }
     } else if (!base || result.baseVersion !== base.version || (result.syncProtocol===2 && !sameCursor317_(result.baseCursor,base.cursor))) {
-      readParams.sync = {protocol:2}; throw new Error('同步基準已失效');
+      base=null;readParams.sync = {protocol:2}; throw new Error('同步基準已失效');
     }
     return result;
   };
@@ -6697,5 +6726,6 @@ if ('serviceWorker' in navigator) {
 <script src="case-editor.js?v=3.21.5"></script>
 <script src="game-ui.js?v=3.23.0"></script>
 </body></html>
+
 
 
