@@ -2104,6 +2104,7 @@
       </div>
       <div class="divider"></div>
       <div class="form-module form-module-issue">
+      <div id="turn327" hidden><div class="field"><label for="mode327">雅舍報修類型</label><select id="mode327" onchange="sync327();saveRepairDraft_()"><option value="normal">一般報修</option><option value="turn">退租整修</option></select></div></div>
       <div class="section-label">故障情形</div>
       <div class="field">
         <label>故障狀況描述 *</label>
@@ -2134,6 +2135,7 @@
         <input type="email" id="f-email" placeholder="請輸入 Email（選填）">
       </div>
       </div>
+      <div id="more327" hidden><p>同房整修合計一案，各項分別完工。上方照片屬於第一項。</p><div id="items327"></div><button type="button" class="loc-type-btn" onclick="add327()">＋ 新增整修項目</button></div>
       <button class="btn-primary" id="submitBtn" onclick="submitForm()">送出報修申請</button>
     </div>
   </div>
@@ -2310,10 +2312,10 @@
     <input type="date" id="dateTo" onchange="loadDashboardSnapshot(true)">
   </div>
   <div class="stats-grid">
-    <div class="stat-card tint-red"><div class="stat-num red" id="d-pending">—</div><div class="stat-label">待處理</div></div>
-    <div class="stat-card tint-navy"><div class="stat-num navy" id="d-total">—</div><div class="stat-label">總案件數</div></div>
+    <div class="stat-card tint-red"><div class="stat-num red" id="d-pending">—</div><div class="stat-label" id="pending327">待處理</div></div>
+    <div class="stat-card tint-navy"><div class="stat-num navy" id="d-total">—</div><div class="stat-label">總工作項目</div></div>
     <div class="stat-card rate-card"><div class="stat-num" id="d-rate">—</div><div class="stat-label">修繕結案率</div></div>
-    <div class="stat-card tint-green"><div class="stat-num green" id="d-done">—</div><div class="stat-label">修繕完成</div></div>
+    <div class="stat-card tint-green"><div class="stat-num green" id="d-done">—</div><div class="stat-label">完成項目</div></div>
   </div>
   <div class="pie-chart-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
     <div class="chart-wrap" style="margin-bottom:0;">
@@ -2681,9 +2683,9 @@ function caseVisualClass_(c) {
 // 一般案件(修繕管理/姓名查詢/GM模式，只有主表近期資料)跟統計頁(主表+封存表全量資料)用不同的key，不能共用，
 // 不然修繕管理可能會不小心吃到統計頁抓回來、含封存舊案件的那份資料。
 // V3.10.3：更換快取鍵，避免舊版「最新N筆待處理」的不完整快取在版本相同時被繼續沿用。
-const CASES_CACHE_KEY = 'aspire_cases_cache_v3214';
+const CASES_CACHE_KEY = 'aspire_cases_cache_v327';
 try { localStorage.removeItem('aspire_cases_cache_v2'); } catch(e) {} // V3.1格式已含照片網址，舊快照不再沿用
-const DASHBOARD_SNAPSHOT_CACHE_KEY = 'aspire_dashboard_area_cube_v3214'; // 給統計頁loadDashboardSnapshot()的統計數字快取，形狀不同，不能共用同一個key
+const DASHBOARD_SNAPSHOT_CACHE_KEY = 'aspire_dashboard_area_cube_v327'; // 給統計頁loadDashboardSnapshot()的統計數字快取，形狀不同，不能共用同一個key
 function loadCacheByKey_(key) {
   try {
     const raw = localStorage.getItem(key);
@@ -2955,7 +2957,7 @@ function setArea(area, btn) {
   document.querySelectorAll('#loctype-btn-row .loc-type-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('loc-input-wrap').style.display = 'none';
   document.getElementById('normPreview').style.display = 'none';
-  locType = '';
+  locType = '';sync327();
 
   const buildingRow = document.getElementById('yashe-building-row');
   if (area === '雅舍') {
@@ -2974,7 +2976,7 @@ function setBuilding(name, btn) {
 }
 
 function setLocType(type, btn) {
-  locType = type;
+  locType = type;sync327();
   document.querySelectorAll('#loctype-btn-row .loc-type-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   const wrap = document.getElementById('loc-input-wrap');
@@ -3149,7 +3151,7 @@ function collectRepairDraft_() {
     facilityDetail:locType==='facility'&&typeof facilityForm320_==='function'?facilityForm320_():'',
     locType:locType||'', selectedBuilding:selectedBuilding||'', todayPriority:!!todayPriority,
     selectedPriorityReason:selectedPriorityReason||'', priorityReasonOther:document.getElementById('priorityReasonOther')?.value||'',
-    operationId:reportSubmitOperationId_||'', savedAt:Date.now()
+    turnMode:multi327(),turnItems:Array.from(el327('items327').querySelectorAll('textarea'),x=>x.value),operationId:reportSubmitOperationId_||'', savedAt:Date.now()
   };
 }
 function repairDraftHasContent_(d) {
@@ -3200,7 +3202,7 @@ function restoreRepairDraft_() {
   if(d.locType==='facility'&&d.facilityDetail&&typeof WorkUI320!=='undefined')WorkUI320.restoreFacility(d.facilityDetail,d.location);
   if(document.getElementById('f-location'))document.getElementById('f-location').value=d.location||'';
   if(typeof d.name==='string')document.getElementById('f-name').value=d.name;
-  if(document.getElementById('f-desc'))document.getElementById('f-desc').value=d.description||'';
+  if(document.getElementById('f-desc'))document.getElementById('f-desc').value=d.description||'';if(d.turnMode){el327('mode327').value='turn';(d.turnItems||[]).forEach(add327);sync327()}
   if(typeof d.email==='string')document.getElementById('f-email').value=d.email;
   if(d.todayPriority){ todayPriority=true; document.getElementById('todayPriorityBtn')?.classList.add('active'); const w=document.getElementById('priorityReasonWrap');if(w)w.style.display='block'; selectedPriorityReason=d.selectedPriorityReason||''; const rb=[...document.querySelectorAll('#priorityReasonRow .priority-reason-btn')].find(b=>b.textContent.trim()===selectedPriorityReason); if(rb)rb.classList.add('active'); const o=document.getElementById('priorityReasonOther');if(o){o.value=d.priorityReasonOther||'';o.style.display=selectedPriorityReason==='其他'?'block':'none';} }
   showNormPreview();
@@ -3316,6 +3318,69 @@ function formValidationFail_(message, target) {
 }
 
 // ── 送出報修 ──
+function el327(id){return document.getElementById(id)}
+function active327(){return el327('f-area').value==='雅舍'&&locType==='room'}
+function multi327(){return active327()&&el327('mode327').value==='turn'}
+function sync327(reset=false){
+ if(reset){el327('mode327').value='normal';el327('items327').replaceChildren()}
+ el327('turn327').hidden=!active327();el327('more327').hidden=!multi327();
+}
+function add327(value=''){
+ const box=document.createElement('div');box.className='field';
+ box.innerHTML='<label>其他整修項目</label><textarea placeholder="一項故障填一列"></textarea><input type="file" aria-label="此項照片，最多兩張" accept="image/*" multiple style="max-width:100%"><button type="button" class="loc-type-btn">移除此項</button>';
+ box.querySelector('textarea').value=value;
+ box.querySelector('button').onclick=()=>{if(confirm('移除此項及照片？')){box.remove();saveRepairDraft_()}};
+ el327('items327').append(box);
+}
+async function enqueueTurn327_(payload){
+ if(!/^\d{4}$/.test(payload.location))throw Error('退租整修請填四位數房號');
+ const rows=[{...payload,turnover:true}];
+ for(const item of el327('items327').children){
+  const description=item.querySelector('textarea').value.trim(),files=item.querySelector('input').files;
+  if(!description||files.length>2)throw Error('請填妥每個整修項目，每項最多兩張照片');
+  const reportPhotos=[];for(const file of files)reportPhotos.push(await compressImage(file,600,.65));
+  rows.push({...rows[0],operationId:payload.operationId+String(rows.length).padStart(2,'0'),description,reportPhotos,reportPhotoRefs:[]});
+ }
+ if(rows.length===1)return enqueueReportJob_(rows[0]);
+ if(rows.length>100)throw Error('每次最多 100 項');
+ await initReportJobs_();const db=await openReportDb_();
+ const jobs=rows.map(p=>({id:p.operationId,state:'queued',attempts:0,payload:withoutDeviceData_(p),label:p.area+' · '+p.location,created:Date.now()}));
+ await new Promise((ok,no)=>{
+  const tx=db.transaction('jobs','readwrite');tx.oncomplete=()=>ok();tx.onabort=()=>no(Error('無法保存整批項目，請查看待送紀錄'));
+  try{for(const j of jobs)tx.objectStore('jobs').add(j)}catch(e){tx.abort();no(e)}
+ });
+ for(const j of jobs){freshReportIds318_.add(j.id);reportJobs_.set(j.id,j)}
+ if(reportJobsBusy_)reportRerun_=true;renderReportJobs_();
+}
+function room327(c){
+ const k=managerRoomKey_(c);if(!k)return '';
+ const [area,room]=JSON.parse(k);return /^\d{4}$/.test(room)?area+'-'+room:'';
+}
+function open327(c){return allCases.filter(x=>x.status==='待處理'&&room327(x)===room327(c))}
+function tools327(c){
+ if(c.status!=='待處理'||!room327(c)||c.closeSyncState)return '';
+ const n=open327(c).length;
+ return '<div style="padding:10px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>'+(c.turnoverId?'退租整修':'一般報修')+'</b>'+
+ '<button class="loc-type-btn" type="button" onclick="change327('+Number(c.rowIndex)+','+(!c.turnoverId)+',false)">'+(c.turnoverId?'此項改回一般報修':'此項設為退租整修')+'</button>'+
+ (n>1?'<button class="loc-type-btn" type="button" onclick="change327('+Number(c.rowIndex)+',true,true)">整房併為退租整修（'+n+' 項）</button>':'')+
+ (c.turnoverId&&open327(c).filter(x=>x.turnoverId===c.turnoverId).length>1?'<button class="loc-type-btn" type="button" onclick="change327('+Number(c.rowIndex)+',false,true)">解除此案全部待修項目整併</button>':'')+'</div>';
+}
+let busy327=false;
+async function change327(i,join,whole){
+ if(busy327)return;
+ const c=findCaseByRowIndex_(i);if(!c||!room327(c)||caseActionRowIndex_!==i)return showToast('請重新開啟案件');
+ const rows=whole?open327(c).filter(x=>join||x.turnoverId===c.turnoverId):[c];
+ if(rows.some(x=>x.closeSyncState))return showToast('請等候結案同步');
+ if(!confirm(room327(c)+' · '+rows.length+' 項'+(join?'併為退租整修':'改回一般報修')+'？未儲存的編輯將不保留。\n'+rows.map(x=>x.description).join('\n')))return;
+ busy327=true;
+ try{
+ const result=await callApi({action:'changeTurn327',caseId:c.caseId,key:room327(c),join,selected:rows.map(x=>x.caseId),expected:Object.fromEntries(rows.map(x=>[x.caseId,x.turnoverId||'']))},60000);
+ if(!result.success)throw Error(result.message||'無法更新，請重新整理');
+ if(caseActionRowIndex_===i)closeCaseActionModal();
+ invalidateReportCaches_();clearCasesCache();if(loadCasesInFlightPromise_)await loadCasesInFlightPromise_;
+ await loadCases(true);renderCases();showToast('已更新 '+result.count+' 項');
+ }catch(e){showToast(e.message)}finally{busy327=false}
+}
 async function submitForm() {
   if(document.getElementById('submitBtn').disabled)return;
   const unit = document.getElementById('f-unit').value.trim();
@@ -3355,7 +3420,8 @@ async function submitForm() {
     const reportPhotoRefs=collectPhotoRefs318_('report',reportPhotos);
     const payload = { action:'submit', facilityDetail:locType==='facility'?facilityForm320_():'', operationId, unit, name, area: submitArea, locationType:locTypeLabel, location, description:desc, email, reportPhotos, reportPhotoRefs, todayPriority, priorityReason };
 
-    await enqueueReportJob_(payload);
+    if(!multi327()&&el327('items327').childElementCount)throw Error('尚有其他項目，請切回雅舍客房退租整修或移除其他項目');
+    if(multi327())await enqueueTurn327_(payload);else await enqueueReportJob_(payload);
       releasePhotoGroup318_('report',reportPhotoRefs);
       saveRecentPlace318_(submittedDraft);
       ['f-unit','f-name','f-area','f-location','f-desc','f-email'].forEach(id=>document.getElementById(id).value='');
@@ -3378,7 +3444,7 @@ async function submitForm() {
       selectedBuilding = '';
       document.getElementById('btn-room').textContent='🚪 客房';
       document.getElementById('f-unit').style.display='none';
-      locType='';
+      locType='';sync327(true);
       clearRepairDraft_();
       reporterQueued_(submittedDraft,submittedRemember);
       tidyIcons318_();
@@ -3661,7 +3727,7 @@ function updateMgrResultSummary_(count) {
   if(mgrPriorityOnly)parts.push('今日優先');
   const kw=(document.getElementById('mgrSearchInput')?.value||'').trim();
   if(kw)parts.push('搜尋中');
-  el.innerHTML=`<b>${count} 件</b><span>${parts.join(' · ')}</span>`;
+  el.innerHTML=`<b>${count} ${currentFilter==='待處理'?'案':'項'}</b><span>${parts.join(' · ')}</span>`;
 }
 
 function toggleMgrPriorityOnly(btn) {
@@ -3686,7 +3752,7 @@ function managerRoomKey_(c) {
 function groupManagerCases_(cases,pending) {
   const groups=[],byRoom=new Map();
   for(const c of cases){
-    const key=pending?managerRoomKey_(c):null;
+    const key=pending?(c.turnoverId||managerRoomKey_(c)):null;
     if(key&&byRoom.has(key)){byRoom.get(key).cases.push(c);continue;}
     const group={key,cases:[c]};groups.push(group);if(key)byRoom.set(key,group);
   }
@@ -3697,7 +3763,7 @@ function roomPlaqueHtml_(c,count,statusHtml) {
   const place=String(c.normalizedLocation||c.location||'—');
   const type=String(c.correctedLocType||c.locationType||'');
   const isRoom=type==='客房'&&/^\d{3,5}[A-Za-z]?$/.test(place.normalize('NFKC').trim());
-  return `<span class="room-plaque"><span class="room-plaque-building">${e(String(effArea(c)))}</span><span class="room-plaque-number${isRoom?'':' room-plaque-location'}">${e(place)}</span><span class="room-plaque-detail">${type?`<span>${e(type)}</span>`:''}${statusHtml||`<span class="badge pending">待處理 ${count} 件</span>`}</span></span>`;
+  return `<span class="room-plaque"><span class="room-plaque-building">${e(String(effArea(c)))}</span><span class="room-plaque-number${isRoom?'':' room-plaque-location'}">${e(place)}</span><span class="room-plaque-detail">${type?`<span>${e(type)}</span>`:''}${statusHtml||`<span class="badge pending">${c.turnoverId?'退租整修 · 1 案 · '+count+' 項':'待處理 '+count+' 件'}</span>`}</span></span>`;
 }
 function renderRoomGroup_(group) {
   const cases=group.cases,first=cases[0],e=escapeHtml_;
@@ -3707,14 +3773,14 @@ function renderRoomGroup_(group) {
     const sync=c.closeSyncState?(c.closeSyncState==='failed'?'待確認':'同步中'):'';
     return `<button type="button" class="room-case-row${caseVisualClass_(c)}" onclick="openCaseActionModal(${Number(c.rowIndex)})" aria-label="處理案件 ${e(String(c.caseId||''))}：${e(String(c.description||''))}">
       <span class="room-case-main"><span class="room-case-description">${e(String(c.description||'未填寫描述'))}</span>
-      <span class="room-case-meta">${e(date)} · ${e(String(c.caseId||''))}${photoCount?' · 照片 '+Number(photoCount):''}</span>
+      <span class="room-case-meta">${c.turnoverId&&cases.some(x=>x!==c&&x.description===c.description)?'同描述 · ':''}${e(date)} · ${e(String(c.caseId||''))}${photoCount?' · 照片 '+Number(photoCount):''}</span>
       ${c.repairNote?`<span class="room-case-note">${e(String(c.repairNote))}</span>`:''}
       ${(c.todayPriority||sync)?`<span class="room-case-hints">${c.todayPriority?'<span>今日優先'+(c.priorityReason?' · '+e(String(c.priorityReason)):'')+'</span>':''}${sync?'<span>'+sync+'</span>':''}</span>`:''}</span>
       <span class="room-case-arrow" aria-hidden="true">›</span></button>`;
   };
   const layoutClass=cases.length>=3?' room-group-wide':'';
   const countClass=` room-group-count-${Math.min(cases.length,5)}`;
-  return `<section class="case-card area-雅 room-group${layoutClass}${countClass}"><div class="room-group-header"><span class="case-place">${e(String(effArea(first)))} · ${e(String(first.normalizedLocation||first.location))}</span><span class="badge pending">待處理 ${cases.length} 件</span>${roomPlaqueHtml_(first,cases.length)}</div>
+  return `<section class="case-card area-雅 room-group${layoutClass}${countClass}"><div class="room-group-header"><span class="case-place">${e(String(effArea(first)))} · ${e(String(first.normalizedLocation||first.location))}</span><span class="badge pending">${first.turnoverId?'退租整修 · 1 案 · '+cases.length+' 項':'待處理 '+cases.length+' 件'}</span>${roomPlaqueHtml_(first,cases.length)}</div>
     <div class="room-case-list">${cases.slice(0,4).map(row).join('')}</div>
     ${cases.length>4?`<details class="room-more"><summary><span class="room-more-closed">查看其餘 ${cases.length-4} 件</span><span class="room-more-open">收合其餘事項</span></summary><div class="room-case-list">${cases.slice(4).map(row).join('')}</div></details>`:''}</section>`;
 }
@@ -3746,9 +3812,9 @@ function renderCases() {
     // 今日優先永遠置頂；同為今日優先或一般案件時，再依報修時間新到舊。
     filtered = [...filtered].sort((a,b)=> (Number(!!b.todayPriority)-Number(!!a.todayPriority)) || (toTs(b.datetime||b.date)-toTs(a.datetime||a.date)));
   }
-  managerCasesTotal = filtered.length;
+  managerCasesTotal = currentFilter==='待處理'?new Set(filtered.map(c=>c.turnoverId||c.caseId)).size:filtered.length;
   managerFilteredIds318_=filtered.map(c=>c.caseId);
-  updateMgrResultSummary_(managerCasesTotal);
+  updateMgrResultSummary_(managerCasesTotal);if(currentFilter==='待處理')el327('mgrResultSummary').querySelector('span').textContent+=' · '+filtered.length+' 項';
   const groups=groupManagerCases_(filtered,currentFilter==='待處理');
   managerGroupTotal_=groups.length;
   const totalPages = Math.max(1, Math.ceil(managerGroupTotal_/MGR_PAGE_SIZE));
@@ -3775,7 +3841,7 @@ function renderManagerCaseList() {
   list.className = currentFilter==='待處理' ? 'manager-room-rows' : '';
 
   list.innerHTML = managerGroups_.map(group => {
-    if(group.cases.length>1)return renderRoomGroup_(group);
+    if(group.cases.length>1||(currentFilter==="待處理"&&group.cases[0].turnoverId))return renderRoomGroup_(group);
     const c=group.cases[0];
     const isFlagged = !!c.flagReason;
     const area = effArea(c);
@@ -3998,7 +4064,7 @@ function openCaseActionModal(rowIndex) {
   delete photoData['close-'+rowIndex];
   document.getElementById('caseActionTitle').textContent=effArea(c)+' · '+(c.normalizedLocation||c.location||'—');
   document.getElementById('caseActionSummary').textContent=`${c.caseId} · ${c.status}`;
-  content.innerHTML=renderExpandedInner(c,true);
+  content.innerHTML=tools327(c)+renderExpandedInner(c,true);
   footer.innerHTML=renderCaseActionFooter_(c);
   installCaseTools318_(c);
   renderCasePhotoSlots(c);
@@ -5773,9 +5839,10 @@ function animateDashboardStats_(items) {
 }
 
 function updateDashboardStatValues_(snap) {
+  el327('pending327').textContent=snap.pendingCases327==null?'待修項目':'待處理案件 · '+snap.pending+' 項';
   const values = {
     'd-total':{number:Number(snap.total)||0,suffix:''},
-    'd-pending':{number:Number(snap.pending)||0,suffix:''},
+    'd-pending':{number:Number(snap.pendingCases327??snap.pending)||0,suffix:''},
     'd-done':{number:Number(snap.done)||0,suffix:''},
     'd-rate':(snap.maintenanceTotal??snap.total)>0 ? {number:Math.round(snap.done/(snap.maintenanceTotal??snap.total)*100),suffix:'%'} : {number:null,suffix:'',text:'—'}
   };
