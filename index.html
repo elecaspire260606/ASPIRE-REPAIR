@@ -342,6 +342,10 @@
   }
 
   /* ── Export Modal ── */
+  #exportModal .active-export {color:#fff;background:#1a3a5c;}
+  #exportModal input[type=date] {flex:1;width:0;min-width:0;box-sizing:border-box;border:1px solid #bcc7db;border-radius:9px;padding:8px 4px;background:#fff;font:inherit;font-size:13px;}
+  #exportModal button {min-height:42px;}
+  #exportModal button:disabled {opacity:.65;cursor:wait;}
   .export-range-btn { padding:9px; border:1.5px solid #e8e8e8; border-radius:9px; background:white; font-size:13px; cursor:pointer; color:#666; transition:all 0.15s; font-family:inherit; font-weight:500; width:100%; }
   .export-range-btn.active-export { background:#1a3a5c; color:white; border-color:#1a3a5c; }
   .export-range-btn:hover:not(.active-export) { border-color:#1a3a5c; color:#1a3a5c; }
@@ -2390,45 +2394,30 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- ══ 匯出報告 Modal ══ -->
-<div id="exportModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:300;align-items:center;justify-content:center;">
-  <div style="background:white;border-radius:18px;padding:28px;width:90%;max-width:360px;box-shadow:0 8px 32px rgba(0,0,0,0.2);">
-    <div style="font-size:16px;font-weight:700;color:#1a1a1a;margin-bottom:18px;">📊 下載報告</div>
-    <div style="font-size:12px;color:#666;margin-bottom:8px;font-weight:500;">時間區間</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+<div id="exportModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:300;align-items:center;justify-content:center;" role="dialog" aria-modal="true" aria-labelledby="exportHeading">
+  <div style="background:white;border-radius:18px;padding:22px;width:min(92vw,410px);max-height:90vh;overflow:auto;box-sizing:border-box;box-shadow:0 8px 32px #0003;">
+    <h2 id="exportHeading" style="font-size:19px;color:#15294b;margin:0 0 16px;">下載修繕報告</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
       <button class="export-range-btn active-export" onclick="setExportRange('month',this)">本月</button>
-      <button class="export-range-btn" onclick="setExportRange('3month',this)">近三個月</button>
+      <button class="export-range-btn" onclick="setExportRange('3month',this)">近 90 天</button>
       <button class="export-range-btn" onclick="setExportRange('all',this)">全部</button>
       <button class="export-range-btn" onclick="setExportRange('custom',this)">自訂範圍</button>
     </div>
-    <div id="exportCustomRange" style="display:none;margin-bottom:14px;">
-      <div style="display:flex;gap:8px;align-items:center;">
-        <input type="date" id="exportDateFrom" style="flex:1;padding:7px 10px;border:1.5px solid #e8e8e8;border-radius:9px;font-size:12px;outline:none;font-family:inherit;">
-        <span style="font-size:12px;color:#aaa;">至</span>
-        <input type="date" id="exportDateTo" style="flex:1;padding:7px 10px;border:1.5px solid #e8e8e8;border-radius:9px;font-size:12px;outline:none;font-family:inherit;">
+    <div id="exportCustomRange" style="display:none;margin-bottom:12px;">
+      <div style="display:flex;gap:6px;align-items:center;">
+        <input type="date" aria-label="開始日期" id="exportDateFrom"><span>至</span>
+        <input type="date" aria-label="結束日期" id="exportDateTo">
       </div>
     </div>
-    <div style="font-size:12px;color:#666;margin-bottom:8px;font-weight:500;">包含內容</div>
-    <div style="margin-bottom:18px;">
-      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#444;padding:6px 0;cursor:pointer;">
-        <input type="checkbox" checked disabled style="width:15px;height:15px;"> 統計摘要
-      </label>
-      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#444;padding:6px 0;cursor:pointer;">
-        <input type="checkbox" checked disabled style="width:15px;height:15px;"> 各區域比例
-      </label>
-      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#444;padding:6px 0;cursor:pointer;">
-        <input type="checkbox" checked disabled style="width:15px;height:15px;"> 維修類別比例
-      </label>
-      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#444;padding:6px 0;cursor:pointer;">
-        <input type="checkbox" checked disabled style="width:15px;height:15px;"> 前10名未結案件（依等待天數）
-      </label>
-      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#444;padding:6px 0;cursor:pointer;">
-        <input type="checkbox" id="exportIncludeDetail" style="width:15px;height:15px;accent-color:#E8761A;"> 案件明細清單
-      </label>
-    </div>
-    <div style="display:flex;gap:8px;">
-      <button onclick="closeExportModal()" style="flex:1;padding:11px;background:#f0f0f0;color:#666;border:none;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;">取消</button>
-      <button onclick="exportExcel()" id="exportBtn" style="flex:2;padding:11px;background:#1a3a5c;color:white;border:none;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;">下載 Excel</button>
-    </div>
+    <p style="font-size:14px;line-height:1.6;color:#314b68;margin:14px 0;">依報修日彙整會館、雅舍、研究園與智尊。點選簡報中的分類長條圖，可跳至案件明細。</p>
+    <button id="exportPpt" onclick="exportRepairSlides()" style="width:100%;padding:13px;background:#1a3a5c;color:white;border:none;border-radius:10px;font:inherit;font-weight:600;font-size:16px;cursor:pointer;">下載 PowerPoint</button>
+    <div id="exportFeedback" role="status" style="color:#923215;font-size:14px;margin-top:8px;"></div>
+    <details style="font-size:14px;margin-top:12px;color:#314b68;">
+      <summary style="cursor:pointer;padding:7px 0;">其他格式（Excel）</summary>
+      <label style="display:flex;align-items:center;gap:6px;margin:8px 0 12px;"><input type="checkbox" id="exportIncludeDetail"> Excel 包含案件明細</label>
+      <button onclick="exportExcel()" id="exportBtn" class="export-range-btn">下載 Excel</button>
+    </details>
+    <button onclick="closeExportModal()" id="exportCancel" class="export-range-btn" style="margin-top:12px;">取消</button>
   </div>
 </div>
 
@@ -6107,11 +6096,50 @@ async function toggleLocDetail(id) {
 // ── 匯出報告 ──
 let exportRange = 'month';
 
+let exportSlidesRun = 0;
+async function exportRepairSlides() {
+  const el=id=>document.getElementById(id);
+  const btn=el('exportPpt'), feedback=el('exportFeedback');
+  if(btn.disabled)return;
+  const opts={range:exportRange,from:el('exportDateFrom').value,to:el('exportDateTo').value};
+  if(opts.range==='custom'&&(!opts.from||!opts.to||opts.from>opts.to)){
+    feedback.textContent='請確認起訖日期，開始日不可晚於結束日。';return;
+  }
+  const run=++exportSlidesRun;
+  feedback.textContent='';
+  const controls=document.querySelectorAll('#exportModal button:not(#exportCancel),#exportModal input');
+  controls.forEach(x=>x.disabled=true);
+  btn.textContent='讀取報修紀錄中…';
+  try {
+    const [data,mod]=await Promise.all([loadFullHistoryCases_(true),import('./repair-v14.js?v=14.1')]);
+    if(run!==exportSlidesRun)return;
+    btn.textContent='製作簡報中…';
+    const result=await mod.buildReport(data,opts);
+    if(run!==exportSlidesRun)return;
+    const a=document.createElement('a'),url=URL.createObjectURL(result.blob);
+    a.href=url;a.download=result.name;document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    closeExportModal();
+    showToast('已產生 '+result.slides+' 頁修繕報告，共 '+result.total+' 件');
+  } catch(err) {
+    if(run===exportSlidesRun)feedback.textContent=err.message||'下載失敗，請重新整理再試。';
+  } finally {
+    if(run===exportSlidesRun)resetSlidesExport();
+  }
+}
+function resetSlidesExport(){
+  document.querySelectorAll('#exportModal button,#exportModal input').forEach(x=>x.disabled=false);
+  document.getElementById('exportPpt').textContent='下載 PowerPoint';
+}
+
 function openExportModal() {
+  document.getElementById('exportFeedback').textContent='';
+  document.querySelector('#exportModal details').open=false;
   document.getElementById('exportModal').style.display = 'flex';
 }
 
 function closeExportModal() {
+  if (document.getElementById('exportPpt').disabled) { ++exportSlidesRun; resetSlidesExport(); }
   document.getElementById('exportModal').style.display = 'none';
 }
 
@@ -6290,6 +6318,7 @@ function generatePrintList() {
 }
 
 function setExportRange(range, btn) {
+  document.getElementById('exportFeedback').textContent='';
   exportRange = range;
   document.querySelectorAll('.export-range-btn').forEach(b => b.classList.remove('active-export'));
   btn.classList.add('active-export');
