@@ -1977,6 +1977,29 @@
     #caseList .case-card .case-collapsed:active { background:rgba(248,206,134,.07); }
   }
 </style>
+<style id="aspire-touch-20261231">
+.filter-row .filter-btn.active,.loc-type-row .loc-type-btn.active,#page-query .filter-btn.active{font-weight:700;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+@media(pointer:coarse){
+ .filter-row .filter-btn,.loc-type-row .loc-type-btn,.time-btn,.priority-reason-btn{min-height:44px}
+ .filter-row,.loc-type-row{flex-wrap:wrap}
+}
+@media(hover:hover) and (pointer:fine){
+ .loc-type-row .loc-type-btn:not(:disabled):hover,.filter-row .filter-btn:not(:disabled):hover{box-shadow:inset 0 0 0 1px currentColor}
+}
+/* Interaction */
+:is(.filter-row .filter-btn,.loc-type-row .loc-type-btn,.priority-reason-btn,.time-btn):focus-visible{outline:2px solid #0875da;outline-offset:2px;box-shadow:0 0 0 2px white,0 0 0 5px #0875da}
+@media(prefers-reduced-motion:no-preference){
+ :is(.filter-row .filter-btn,.loc-type-row .loc-type-btn,.priority-reason-btn,.time-btn):not(:disabled):active{filter:brightness(.91)}
+}
+@media(prefers-reduced-motion:reduce){
+ :is(.filter-row .filter-btn,.loc-type-row .loc-type-btn,.priority-reason-btn,.time-btn){transition:none!important;animation:none!important}
+}
+@media(forced-colors:active){:is(.filter-row .filter-btn,.loc-type-row .loc-type-btn,.priority-reason-btn,.time-btn):focus-visible{outline-color:Highlight}}
+@media(pointer:coarse){
+ #page-form button.loc-type-btn,#page-form button.priority-reason-btn,#page-query button.filter-btn,#page-dash button.time-btn,#page-dash button.stats-refresh,#page-mgr .dispatch-controls button.filter-btn{min-height:44px}
+}
+@media(pointer:coarse){button#statsRefreshBtn.stats-refresh{min-width:44px;min-height:44px;flex-shrink:0}}
+</style>
 </head>
 <body>
 
