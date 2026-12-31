@@ -7358,7 +7358,36 @@ function plots(){
 }
 const pane=document.getElementById('page-dash');if(pane)new MutationObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(plots)}).observe(pane,{childList:true,subtree:true});
 })();
-</script></body></html>
+</script><style>
+@media screen{
+#page-form .page-hero.hero-form{isolation:isolate;overflow:hidden;background:#272235!important;min-height:clamp(150px,17vw,216px)!important}
+#page-form .hero-form .page-hero-mark{display:none!important}
+#page-form .hero-form iframe{position:absolute;top:0;right:0;width:100%;height:100%;border:none;pointer-events:none;z-index:-2}
+#page-form .hero-form:before{content:"";display:block!important;position:absolute!important;inset:0!important;transform:none!important;opacity:1!important;width:100%!important;height:100%!important;z-index:-1!important;pointer-events:none;background:linear-gradient(90deg,#20182ff7,#231931ab 18%,transparent 42%)!important}
+@media(max-width:600px){#page-form .hero-form:before{background:linear-gradient(90deg,#20182ff5,#241636ab 24%,transparent 51%)!important}}
+}
+</style>
+<script>
+(()=>{
+ const hero=document.querySelector('#page-form .hero-form');if(!hero||!window.IntersectionObserver)return;
+ const frame=document.createElement('iframe');
+ frame.title='渴望會館動畫';frame.tabIndex=-1;frame.setAttribute('aria-hidden','true');
+ let visible=false,ready=false;
+ const sync=()=>{
+  if(!ready)return;
+  try{frame.contentWindow.bannerPlay?.(visible&&!document.hidden&&!document.documentElement.classList.contains('game-effects-off')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)}catch{}
+ };
+ frame.onload=()=>{ready=true;sync()};
+ new IntersectionObserver(([entry])=>{
+  visible=entry.isIntersecting;
+  if(visible&&!frame.isConnected){frame.setAttribute("loading","lazy");frame.src='./resort-ny27.html';hero.prepend(frame)}
+  sync();
+ }).observe(hero);
+ new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+ document.addEventListener('visibilitychange',sync);
+})();
+</script>
+</body></html>
 
 
 
