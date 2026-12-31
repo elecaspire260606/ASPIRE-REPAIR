@@ -7208,7 +7208,7 @@ function desc328(x){return '<small class="'+(x.priority?'gold pulse':'sub')+'">'
 const lead=()=>localStorage.getItem('adminRole')==='super'&&localStorage.getItem('adminToken'),ask=(op,data={})=>req328(op,{...data,token:lead()});
 const top328=document.createElement('div');top328.id='dTop328';top328.className='d328';by('page-mgr').querySelector('.dispatch-controls').before(top328);
 const win=document.createElement('dialog');win.className='d328';win.id='dWin328';win.setAttribute('aria-label','派工中心');document.body.append(win);
-let mode=1,data=null,pending=false,session=0,filter='',lastIds=null,turnHistory=null,openState='open';
+let mode=1,data=null,pending=false,session=0,lastIds=null,turnHistory=null,openState='open';
 function box(title,body,allowBack=false){
  if(!win.open)win.showModal();
  win.innerHTML='<div class="head"><strong>'+E(title)+'</strong><button data-act="exit" aria-label="關閉">✕</button></div><div role="alert" id="dMessage" class="hint"></div>'+body+(allowBack?'<button data-act="home">‹ 派工中心</button>':'');win.scrollTop=0;
@@ -7224,16 +7224,17 @@ async function run(f){
 
 function home(){
  let a=data.rows,open=a.filter(x=>!x.done&&!x.unavailable),done=a.filter(x=>x.done||x.unavailable);
- let count=n=>open.filter(j=>j.team.includes(n)).length,completed=n=>done.filter(j=>j.done&&String(j.by||'').split('、').includes(n)).length,visible=(openState==='open'?open:done).filter(j=>!filter||(openState==='open'?j.team.includes(filter):String(j.by||'').split('、').includes(filter)));
- box('主管派工中心','<div class="row"><button class="main" data-act="add">＋ 新增交辦</button><button data-act="xiao">蕭師傅網址</button><button data-act="device">其他人員配對</button><button data-act="refresh">更新</button></div><p class="sub">一般報修請點開原案件派工。新增交辦獨立管理，不列入報修統計。</p><label>處理人員 · 待辦／實際結案<select id="dWho"><option value="">全部人員 · '+open.length+' 項</option>'+data.crew.map(n=>'<option '+(filter===n?'selected':'')+' value="'+E(n)+'">'+E(n)+' · '+count(n)+'／'+completed(n)+' 項</option>').join('')+'</select></label><button data-act="open" aria-pressed="'+(openState==='open')+'">待辦</button> <button data-act="done" aria-pressed="'+(openState==='done')+'">已完成／異動</button>'+visible.map(x=>'<article class="tile">'+desc328(x)+'<p class="mint">'+E(x.team.join('、'))+'</p>'+(x.unavailable?'原案已封存或移出':x.done?'<p>'+E(x.by)+'　'+E(x.done)+'</p><p>'+E(x.note)+'</p>'+img328(x.after):'<button data-act="edit" data-id="'+E(x.id)+'">改派／備註</button> <button data-act="cancel" data-id="'+E(x.id)+'">撤回派工</button>')+'</article>').join('')+(visible.length?'':'<p class="tile">這個範圍目前沒有工作。</p>')+'<p class="sub">多人共同派工由一人結案。結案數僅含可查到結案人的派工紀錄，封存後原案請查歷史。</p>');
- by('dWho').onchange=e=>{filter=e.target.value;home()}
+ open=open.filter(x=>x.team.includes('蕭師傅'));done=done.filter(x=>x.team.includes('蕭師傅'));
+ const visible=openState==='open'?open:done;
+ box('主管派工中心','<div class="row"><button class="main" data-act="add">＋ 新增交辦</button><button data-act="xiao">蕭師傅網址</button><button data-act="refresh">更新</button></div><p class="sub">工單直接派給蕭師傅。新增交辦獨立管理，不列入報修統計。</p><button data-act="open" aria-pressed="'+(openState==='open')+'">待辦 '+open.length+'</button> <button data-act="done" aria-pressed="'+(openState==='done')+'">已完成／異動 '+done.length+'</button>'+visible.map(x=>'<article class="tile">'+desc328(x) + (x.unavailable?'原案已封存或移出':x.done?'<p>'+E(x.by)+'　'+E(x.done)+'</p><p>'+E(x.note)+'</p>'+img328(x.after):'<button data-act="edit" data-id="'+E(x.id)+'">修改備註</button> <button data-act="cancel" data-id="'+E(x.id)+'">撤回派工</button>')+'</article>').join('')+(visible.length?'':'<p class="tile">這個範圍目前沒有工作。</p>')+'<p class="sub">結案數僅含可查到結案人的派工紀錄，封存後原案請查歷史。</p>');
+
 }
 function form(x,c){
  const linked=x?.ref||c?.caseId;
- box(x?'調整派工':linked?'指派原報修工項':'新增交辦','<form id="dForm">'+(x||c?'<div class="tile"><h2>'+E(x?.place||effArea(c)+' · '+c.location)+'</h2><p>'+E(x?.title||c?.description)+'</p><small>'+E(linked||'主管交辦')+'</small></div>':'<p class="gold">獨立交辦 · 不列入報修統計</p><label>工作地點<input id="dPlace" required maxlength="80" placeholder="例如　雅舍二棟 2315"></label><label>工作內容<textarea id="dTask" required maxlength="300" placeholder="請填寫交辦事項"></textarea></label><label><input id="dHot" type="checkbox"> 優先處理</label>')+'<p>派給誰（可複選）</p><div class="checks">'+data.crew.map(n=>'<label><input type="checkbox" name="worker" value="'+E(n)+'" '+((x?.team||['蕭師傅']).includes(n)?'checked':'')+'> '+E(n)+'</label>').join('')+'</div><label>主管備註（選填）<textarea maxlength="300" id="dMemo">'+E(x?.memo)+'</textarea></label><button class="main wide" type="submit">'+(x?'儲存變更':'確認派工')+'</button></form>',true);
+ box(x?'調整派工':linked?'指派原報修工項':'新增交辦','<form id="dForm">'+(x||c?'<div class="tile"><h2>'+E(x?.place||effArea(c)+' · '+c.location)+'</h2><p>'+E(x?.title||c?.description)+'</p><small>'+E(linked||'主管交辦')+'</small></div>':'<p class="gold">獨立交辦 · 不列入報修統計</p><label>場域<select id="dZone" required><option value="">選擇場域</option><option>會館</option><option>雅舍</option><option>研究園</option><option>智尊</option><option>其他</option></select></label><label>工作地點<input id="dPlace" required maxlength="72" placeholder="例如　二棟 2315"></label><label>工作內容<textarea id="dTask" required maxlength="300" placeholder="請填寫交辦事項"></textarea></label><label><input id="dHot" type="checkbox"> 優先處理</label>')+'<label>主管備註（選填）<textarea maxlength="300" id="dMemo">'+E(x?.memo)+'</textarea></label><button class="main wide" type="submit">'+(x?'儲存變更':'確認派工')+'</button></form>',true);
  const id=x?.id||'D-'+crypto.randomUUID();
- by('dForm').onsubmit=e=>{e.preventDefault();const team=new FormData(e.target).getAll('worker');if(!team.length){by('dMessage').textContent='請至少選一人';win.scrollTop=0;return}
- save(x?'edit':'new',{id,team,rev:x?.rev,ref:linked,place:by('dPlace')?.value,title:by('dTask')?.value,priority:by('dHot')?.checked,memo:by('dMemo').value})}
+ by('dForm').onsubmit=e=>{e.preventDefault();const team=['蕭師傅'];
+ save(x?'edit':'new',{id,team,rev:x?.rev,ref:linked,place:by('dPlace')?by('dZone').value+' · '+by('dPlace').value.trim():undefined,title:by('dTask')?.value,priority:by('dHot')?.checked,memo:by('dMemo').value})}
 }
 function xiao(op='xiaoLink'){
  box('蕭師傅專屬網址','<p>正在讀取網址…</p><button data-act="home">‹ 派工中心</button>');
@@ -7241,11 +7242,7 @@ function xiao(op='xiaoLink'){
  if(!/^[a-f0-9]{64}$/.test(a.link))throw Error('網址載入失敗，請重試');
  box('蕭師傅專屬網址','<div class="tile"><h2>手機收工單</h2><p>免密碼、免配對，長期有效。請私下傳給蕭師傅，任何取得網址的人都能查看及結案。</p><input readonly aria-label="蕭師傅專屬網址" value="'+E(new URL('hsiao/',location.href).href+'#'+a.link)+'"><button class="main wide" data-act="copy">複製專屬網址</button></div><p class="sub">更換後舊網址立即失效，請用新連結重新安裝。</p><button data-act="rotate">更換網址</button> ',true)})
 }
-function device(){
- box('配對收工單','<p>請將下方網址交給師傅，另私下提供一次性配對碼。</p><input aria-label="收工單網址" readonly value="'+E(new URL('work.html',location.href).href)+'"><button data-act="copy">複製收工單網址</button><label>選擇人員<select id="dPerson">'+data.crew.filter(n=>n!=='蕭師傅').map(n=>'<option>'+E(n)+'</option>').join('')+'</select></label><button class="main" data-act="issue">產生配對碼</button> <button data-act="revoke">解除綁定</button><div id="dCode" aria-live="polite"></div><p class="sub">配對碼限用一次，10 分鐘內有效。每人限一台裝置，啟用後有效 30 天。換機配對會解除舊裝置。</p>',true);
- by('dPerson').onchange=()=>by('dCode').replaceChildren()
-}
-function save(op,params){run(async valid=>{await ask(op,params);if(!valid())return;filter='';openState='open';box('派工中心','<p class="mint">已儲存</p><button data-act="refresh">更新清單</button>');data=await ask('list');if(valid()){home();by('dMessage').textContent=op==='cancel'?'已撤回，原報修狀態不變。':'已儲存'}})}
+function save(op,params){run(async valid=>{await ask(op,params);if(!valid())return;openState='open';box('派工中心','<p class="mint">已儲存</p><button data-act="refresh">更新清單</button>');data=await ask('list');if(valid()){home();by('dMessage').textContent=op==='cancel'?'已撤回，原報修狀態不變。':'已儲存'}})}
 function center(c){
  if(!lead()||pending)return;data=null;box('主管派工中心','<p>首次使用新版，請先登出再用主管帳號登入。</p><button data-act="refresh">更新</button>');
  run(async valid=>{const a=await ask('list');if(!valid())return;data=a;if(c)form(a.rows.find(x=>x.ref===c.caseId&&!x.done&&!x.unavailable),c);else home()})
@@ -7255,13 +7252,12 @@ win.onclick=e=>{
  if(op==='exit')return win.close();
  if(op==='refresh')return center();
  if(!data||!lead())return;
- const x=data.rows.find(t=>t.id===b.dataset.id),name=by('dPerson')?.value;
+ const x=data.rows.find(t=>t.id===b.dataset.id);
  if(op==='home')home();if(op==='open'||op==='done'){openState=op;home()}
- if(op==='add')form();if(op==='edit')form(x);if(op==='device')device();if(op==='xiao')xiao();if(op==='rotate'&&confirm('立即停用舊網址並產生新網址？'))xiao('xiaoRotate');
+ if(op==='add')form();if(op==='edit')form(x);if(op==='xiao')xiao();if(op==='rotate'&&confirm('立即停用舊網址並產生新網址？'))xiao('xiaoRotate');
  if(op==='cancel'&&confirm('確認撤回「'+x.place+'」派工？原報修案會保留。'))save(op,{id:x.id,rev:x.rev});
  if(op==='copy')run(async()=>{await navigator.clipboard.writeText(win.querySelector('input').value);b.textContent='已複製'});
- if(op==='issue'||op==='revoke'&&confirm('解除'+name+'的裝置綁定及配對碼？'))run(async valid=>{
- by('dCode').replaceChildren();const a=await ask(op,{name});if(valid())by('dCode').innerHTML='<div class="tile">'+E(name)+(a.code?' · 10 分鐘內使用<input aria-label="配對碼" readonly value="'+E(a.code)+'">':' 已解除綁定')+'</div>'})
+
 };
 win.addEventListener('focusin',e=>{if(e.target.readOnly&&e.target.select)e.target.select()});
 const dayStr=v=>String(v||'').replaceAll('-','/').slice(0,10),todayStr=()=>new Date(Date.now()+28800000).toISOString().slice(0,10).replaceAll('-','/');
@@ -7278,7 +7274,7 @@ top328.onclick=e=>{let b=e.target.closest('button');if(!b)return;if(b.hasAttribu
 by('mgrToolbar').addEventListener('click',e=>{if(e.target.closest('#mgr-status-row')){mode=1;mgrPriorityOnly=false;by('mgrPriorityOnlyBtn').classList.remove('active')}},true);
 function attach(c){
  if(!lead()||c.status!=='待處理'||c.flagReason||c.closeSyncState||Work320.isTransferred(c))return;
- const b=document.createElement('button');b.className='dispatch328';b.textContent='指派此工項／改派　›';b.onclick=()=>center(c);by('caseActionContent').prepend(b)
+ const b=document.createElement('button');b.className='dispatch328';b.textContent='派工給蕭師傅　›';b.onclick=()=>center(c);by('caseActionContent').prepend(b)
 }
 function progress(){
  const groups=[...by('caseList').querySelectorAll('.room-group')];
