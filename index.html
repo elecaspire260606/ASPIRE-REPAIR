@@ -1982,6 +1982,18 @@
   }
 </style>
 <style id="aspire-touch-20261231">
+@media screen {
+ .nav .nav-tab:focus-visible{outline:3px solid #ffdf98;outline-offset:-4px}
+ body #gameEffectsToggle{min-height:44px!important}
+ #page-form :is(input,select,textarea),#page-query :is(input,select,textarea){scroll-margin-block:84px 108px}
+ @media(max-width:540px){
+  #page-form #unit-btn-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}
+  #page-form #unit-btn-row .loc-type-btn{min-width:0;width:100%;padding-inline:2px!important;line-height:1.4;text-wrap:balance}
+  #page-form :is(input[type=text],textarea,select),#page-query :is(input[type=text],select){font-size:16px}
+ }
+ @media(max-width:359px){#page-form #unit-btn-row{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+}
+
 .filter-row .filter-btn.active,.loc-type-row .loc-type-btn.active,#page-query .filter-btn.active{font-weight:700;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
 @media(pointer:coarse){
  .filter-row .filter-btn,.loc-type-row .loc-type-btn,.time-btn,.priority-reason-btn{min-height:44px}
@@ -6843,7 +6855,7 @@ if ('serviceWorker' in navigator) {
 <script src="classification.js?v=3.21.5"></script>
 
 <script src="case-editor.js?v=3.21.5"></script>
-<script src="game-ui.js?v=3.23.0"></script>
+<script src="game-ui.js?v=3.23.0.1"></script>
 </body></html>
 
 

@@ -93,7 +93,7 @@
     document.querySelectorAll('.nav-tab,.logout-btn').forEach(item => {
       item.setAttribute('role', 'button'); item.tabIndex = 0;
       item.addEventListener('keydown', event => {
-        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); item.click(); }
+        if (!event.defaultPrevented && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); item.click(); }
       });
     });
   }
