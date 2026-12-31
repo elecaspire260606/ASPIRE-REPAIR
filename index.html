@@ -7225,7 +7225,7 @@ async function run(f){
 function home(){
  let a=data.rows,open=a.filter(x=>!x.done&&!x.unavailable),done=a.filter(x=>x.done||x.unavailable);
  let count=n=>open.filter(j=>j.team.includes(n)).length,completed=n=>done.filter(j=>j.done&&String(j.by||'').split('、').includes(n)).length,visible=(openState==='open'?open:done).filter(j=>!filter||(openState==='open'?j.team.includes(filter):String(j.by||'').split('、').includes(filter)));
- box('主管派工中心','<div class="row"><button class="main" data-act="add">＋ 新增交辦</button><button data-act="device">裝置配對</button><button data-act="refresh">更新</button></div><p class="sub">一般報修請點開原案件派工。新增交辦獨立管理，不列入報修統計。</p><label>處理人員 · 待辦／實際結案<select id="dWho"><option value="">全部人員 · '+open.length+' 項</option>'+data.crew.map(n=>'<option '+(filter===n?'selected':'')+' value="'+E(n)+'">'+E(n)+' · '+count(n)+'／'+completed(n)+' 項</option>').join('')+'</select></label><button data-act="open" aria-pressed="'+(openState==='open')+'">待辦</button> <button data-act="done" aria-pressed="'+(openState==='done')+'">已完成／異動</button>'+visible.map(x=>'<article class="tile">'+desc328(x)+'<p class="mint">'+E(x.team.join('、'))+'</p>'+(x.unavailable?'原案已封存或移出':x.done?'<p>'+E(x.by)+'　'+E(x.done)+'</p><p>'+E(x.note)+'</p>'+img328(x.after):'<button data-act="edit" data-id="'+E(x.id)+'">改派／備註</button> <button data-act="cancel" data-id="'+E(x.id)+'">撤回派工</button>')+'</article>').join('')+(visible.length?'':'<p class="tile">這個範圍目前沒有工作。</p>')+'<p class="sub">多人共同派工由一人結案。結案數僅含可查到結案人的派工紀錄，封存後原案請查歷史。</p>');
+ box('主管派工中心','<div class="row"><button class="main" data-act="add">＋ 新增交辦</button><button data-act="xiao">蕭師傅網址</button><button data-act="device">其他人員配對</button><button data-act="refresh">更新</button></div><p class="sub">一般報修請點開原案件派工。新增交辦獨立管理，不列入報修統計。</p><label>處理人員 · 待辦／實際結案<select id="dWho"><option value="">全部人員 · '+open.length+' 項</option>'+data.crew.map(n=>'<option '+(filter===n?'selected':'')+' value="'+E(n)+'">'+E(n)+' · '+count(n)+'／'+completed(n)+' 項</option>').join('')+'</select></label><button data-act="open" aria-pressed="'+(openState==='open')+'">待辦</button> <button data-act="done" aria-pressed="'+(openState==='done')+'">已完成／異動</button>'+visible.map(x=>'<article class="tile">'+desc328(x)+'<p class="mint">'+E(x.team.join('、'))+'</p>'+(x.unavailable?'原案已封存或移出':x.done?'<p>'+E(x.by)+'　'+E(x.done)+'</p><p>'+E(x.note)+'</p>'+img328(x.after):'<button data-act="edit" data-id="'+E(x.id)+'">改派／備註</button> <button data-act="cancel" data-id="'+E(x.id)+'">撤回派工</button>')+'</article>').join('')+(visible.length?'':'<p class="tile">這個範圍目前沒有工作。</p>')+'<p class="sub">多人共同派工由一人結案。結案數僅含可查到結案人的派工紀錄，封存後原案請查歷史。</p>');
  by('dWho').onchange=e=>{filter=e.target.value;home()}
 }
 function form(x,c){
@@ -7235,8 +7235,14 @@ function form(x,c){
  by('dForm').onsubmit=e=>{e.preventDefault();const team=new FormData(e.target).getAll('worker');if(!team.length){by('dMessage').textContent='請至少選一人';win.scrollTop=0;return}
  save(x?'edit':'new',{id,team,rev:x?.rev,ref:linked,place:by('dPlace')?.value,title:by('dTask')?.value,priority:by('dHot')?.checked,memo:by('dMemo').value})}
 }
+function xiao(op='xiaoLink'){
+ box('蕭師傅專屬網址','<p>正在讀取網址…</p><button data-act="home">‹ 派工中心</button>');
+ run(async valid=>{let a=await ask(op);if(!valid())return;
+ if(!/^[a-f0-9]{64}$/.test(a.link))throw Error('網址載入失敗，請重試');
+ box('蕭師傅專屬網址','<div class="tile"><h2>手機收工單</h2><p>免密碼、免配對，長期有效。請私下傳給蕭師傅，任何取得網址的人都能查看及結案。</p><input readonly aria-label="蕭師傅專屬網址" value="'+E(new URL('hsiao/',location.href).href+'#'+a.link)+'"><button class="main wide" data-act="copy">複製專屬網址</button></div><p class="sub">更換後舊網址立即失效，請用新連結重新安裝。</p><button data-act="rotate">更換網址</button> ',true)})
+}
 function device(){
- box('配對收工單','<p>請將下方網址交給師傅，另私下提供一次性配對碼。</p><input aria-label="收工單網址" readonly value="'+E(new URL('work.html',location.href).href)+'"><button data-act="copy">複製收工單網址</button><label>選擇人員<select id="dPerson">'+data.crew.map(n=>'<option>'+E(n)+'</option>').join('')+'</select></label><button class="main" data-act="issue">產生配對碼</button> <button data-act="revoke">解除綁定</button><div id="dCode" aria-live="polite"></div><p class="sub">配對碼限用一次，10 分鐘內有效。每人限一台裝置，啟用後有效 30 天。換機配對會解除舊裝置。</p>',true);
+ box('配對收工單','<p>請將下方網址交給師傅，另私下提供一次性配對碼。</p><input aria-label="收工單網址" readonly value="'+E(new URL('work.html',location.href).href)+'"><button data-act="copy">複製收工單網址</button><label>選擇人員<select id="dPerson">'+data.crew.filter(n=>n!=='蕭師傅').map(n=>'<option>'+E(n)+'</option>').join('')+'</select></label><button class="main" data-act="issue">產生配對碼</button> <button data-act="revoke">解除綁定</button><div id="dCode" aria-live="polite"></div><p class="sub">配對碼限用一次，10 分鐘內有效。每人限一台裝置，啟用後有效 30 天。換機配對會解除舊裝置。</p>',true);
  by('dPerson').onchange=()=>by('dCode').replaceChildren()
 }
 function save(op,params){run(async valid=>{await ask(op,params);if(!valid())return;filter='';openState='open';box('派工中心','<p class="mint">已儲存</p><button data-act="refresh">更新清單</button>');data=await ask('list');if(valid()){home();by('dMessage').textContent=op==='cancel'?'已撤回，原報修狀態不變。':'已儲存'}})}
@@ -7251,7 +7257,7 @@ win.onclick=e=>{
  if(!data||!lead())return;
  const x=data.rows.find(t=>t.id===b.dataset.id),name=by('dPerson')?.value;
  if(op==='home')home();if(op==='open'||op==='done'){openState=op;home()}
- if(op==='add')form();if(op==='edit')form(x);if(op==='device')device();
+ if(op==='add')form();if(op==='edit')form(x);if(op==='device')device();if(op==='xiao')xiao();if(op==='rotate'&&confirm('立即停用舊網址並產生新網址？'))xiao('xiaoRotate');
  if(op==='cancel'&&confirm('確認撤回「'+x.place+'」派工？原報修案會保留。'))save(op,{id:x.id,rev:x.rev});
  if(op==='copy')run(async()=>{await navigator.clipboard.writeText(win.querySelector('input').value);b.textContent='已複製'});
  if(op==='issue'||op==='revoke'&&confirm('解除'+name+'的裝置綁定及配對碼？'))run(async valid=>{
