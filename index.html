@@ -3797,7 +3797,7 @@ function renderRoomGroup_(group) {
     const date=String(c.datetime||c.date||'').split(' ')[0].replace(/^\d{4}[/-]/,'');
     const photoCount=c.reportPhotoCount||(c.reportPhotos&&c.reportPhotos.length)||0;
     const sync=c.closeSyncState?(c.closeSyncState==='failed'?'待確認':'同步中'):'';
-    return `<button type="button" data-job="${Number(c.rowIndex)}" class="room-case-row${caseVisualClass_(c)}" onclick="openCaseActionModal(${Number(c.rowIndex)})" aria-label="處理案件 ${e(String(c.caseId||''))}：${e(String(c.description||''))}">
+    return `<button type="button" data-jan="${escapeHtml_(String(c.caseId))}" data-hot="${!!c.todayPriority}" data-job="${Number(c.rowIndex)}" class="room-case-row${caseVisualClass_(c)}" onclick="openCaseActionModal(${Number(c.rowIndex)})" aria-label="處理案件 ${e(String(c.caseId||''))}：${e(String(c.description||''))}">
       <span class="room-case-main"><span class="room-case-description">${e(String(c.description||'未填寫描述'))}</span>
       <span class="room-case-meta">${c.turnoverId&&cases.some(x=>x!==c&&x.description===c.description)?'同描述 · ':''}${e(date)} · ${e(String(c.caseId||''))}${photoCount?' · 照片 '+Number(photoCount):''}</span>
       ${c.repairNote?`<span class="room-case-note">${e(String(c.repairNote))}</span>`:''}
@@ -3812,6 +3812,7 @@ function renderRoomGroup_(group) {
 }
 
 function renderCases() {
+  try{window.janBefore?.()}catch{}
   const list = document.getElementById('caseList');
   window.d328?.metrics();let filtered = allCases.filter(c => c.status === currentFilter&&(!window.d328||window.d328.match(c)));
   if (currentMgrArea !== 'all') filtered = filtered.filter(c => areaMatchesFilter(effArea(c), currentMgrArea));
@@ -3853,10 +3854,10 @@ function renderCases() {
     const hint = currentFilter==='已結案'
       ? '查無符合條件的近期已結案案件<br><span style="font-size:12px;color:#bbb;">較早案件可能已封存，請點「查詢歷史案件」讀取完整紀錄</span>'
       : '目前沒有案件';
-    list.innerHTML=`<div class="empty-state">${hint}</div>`;
+    list.innerHTML=`<div class="empty-state">${hint}</div>`;try{window.janAfter?.()}catch{}
     document.getElementById('mgrPagination').innerHTML=''; renderLoadMoreBtn('mgrLoadMoreWrap'); return;
   }
-  renderManagerCaseList();window.d328?.decorate();
+  renderManagerCaseList();window.d328?.decorate();try{window.janAfter?.()}catch{}
   renderLoadMoreBtn('mgrLoadMoreWrap'); // 篩選出來的案件可能超過目前allCases載入的近期視窗，保留「載入更早案件」按鈕擴大範圍
 }
 
@@ -3894,7 +3895,7 @@ function renderManagerCaseList() {
     // V3.10.1：卡片只保留摘要。點擊整張卡片才建立單一案件處理視窗，
     // 不再把完整表單展開在清單裡，也不在每張卡片放一個大型快速結案按鈕。
     const collapsedView = `
-      <div class="case-collapsed" id="collapsed-${c.rowIndex}" role="button" tabindex="0"
+      <div class="case-collapsed" data-jan="${escapeHtml_(String(c.caseId))}" data-hot="${!!c.todayPriority}" id="collapsed-${c.rowIndex}" role="button" tabindex="0"
         aria-label="${c.status==='待處理'?'處理':'查看'}案件 ${c.caseId}"
         onclick="openCaseActionModal(${c.rowIndex})"
         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCaseActionModal(${c.rowIndex})}">
@@ -7242,7 +7243,7 @@ function xiao(op='xiaoLink'){
  if(!/^[a-f0-9]{64}$/.test(a.link))throw Error('網址載入失敗，請重試');
  box('蕭師傅專屬網址','<div class="tile"><h2>手機收工單</h2><p>免密碼、免配對，長期有效。請私下傳給蕭師傅，任何取得網址的人都能查看及結案。</p><input readonly aria-label="蕭師傅專屬網址" value="'+E(new URL('hsiao/',location.href).href+'#'+a.link)+'"><button class="main wide" data-act="copy">複製專屬網址</button></div><p class="sub">更換後舊網址立即失效，請用新連結重新安裝。</p><button data-act="rotate">更換網址</button> ',true)})
 }
-function save(op,params){run(async valid=>{await ask(op,params);if(!valid())return;openState='open';box('派工中心','<p class="mint">已儲存</p><button data-act="refresh">更新清單</button>');data=await ask('list');if(valid()){home();by('dMessage').textContent=op==='cancel'?'已撤回，原報修狀態不變。':'已儲存'}})}
+function save(op,params){run(async valid=>{await ask(op,params);if(!valid())return;openState='open';box('派工中心','<p class="mint">已儲存</p><button data-act="refresh">更新清單</button>');data=await ask('list');if(valid()){home();by('dMessage').textContent=op==='cancel'?'已撤回，原報修狀態不變。':op==='new'?'✓ 已派給蕭師傅':'已儲存';window.janSaved?.(by('dMessage'))}})}
 function center(c){
  if(!lead()||pending)return;data=null;box('主管派工中心','<p>首次使用新版，請先登出再用主管帳號登入。</p><button data-act="refresh">更新</button>');
  run(async valid=>{const a=await ask('list');if(!valid())return;data=a;if(c)form(a.rows.find(x=>x.ref===c.caseId&&!x.done&&!x.unavailable),c);else home()})
@@ -7303,7 +7304,61 @@ content.addEventListener('touchend',e=>{let t=e.changedTouches[0],s=start;start=
  if(confirm('切換至 '+effArea(c)+' '+c.location+'？未儲存的內容會清除。'))openCaseActionModal(c.rowIndex)},{passive:true});
 window.d328={metrics,match,attach,decorate,reset(){session++;win.close();lastIds=null;turnHistory=null;data=null;top328.replaceChildren();mode=1},enter(){metrics()},history(a){turnHistory=a;mode=1}};
 
-})();</script></body></html>
+})();</script><script>
+(()=>{
+function janOn(){return !document.hidden&&!document.querySelector('.game-effects-off')&&!matchMedia('(prefers-reduced-motion: reduce)').matches}
+function janFx(node,frames,ms=240){
+ try{if(!node?.animate||!janOn())return;
+ const a=node.animate(frames,{easing:'cubic-bezier(.2,.75,.2,1)',duration:matchMedia('(max-width:680px)').matches?Math.min(180,ms):ms});a.id='jan27'}
+ catch{}
+}
+function janStop(){document.getAnimations?.().forEach(a=>{if(a.id==='jan27')a.cancel()})}
+document.addEventListener('visibilitychange',janStop);
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',janStop);
+
+let prior=new Map(),scope,live=false;
+const list=document.getElementById('caseList');
+const key=()=>[currentFilter,currentMgrArea,mgrPriorityOnly,mgrPage,document.getElementById('mgrSearchInput')?.value].join('/');
+function read(){
+ const m=new Map();for(const el of list.querySelectorAll('[data-jan]')){
+ let r=el.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight&&r.width)m.set(el.dataset.jan,{el,r,hot:el.dataset.hot})}
+ return m
+}
+window.janBefore=()=>{live=false;if(!janOn()||document.activeElement?.matches('input,textarea,select'))return;
+ const k=key(),last=scope;scope=k;prior=read();live=k===last&&prior.size>0};
+window.janAfter=()=>{if(!live||scope!==key())return;live=false;const next=read();
+ for(const [id,{el,r,hot}] of next){
+  const old=prior.get(id);
+  if(!old)janFx(el,[{opacity:.48,translate:'0 -5px'},{opacity:1,translate:'0 0'}]);
+  else if(Math.abs(r.top-old.r.top)>3)janFx(el,[{translate:'0 '+Math.max(-14,Math.min(14,old.r.top-r.top))+'px'},{translate:'0 0'}],185);
+  if(hot==='true'&&old?.hot!==hot)janFx(el,[{boxShadow:'inset 0 0 0 1px #f7c67000'},{boxShadow:'inset 0 0 0 2px #ffd373'},{boxShadow:'inset 0 0 0 1px #f7c67000'}],690)
+ }
+ for(const [id,{r}] of prior)if(!next.has(id)&&allCases.some(c=>String(c.caseId)===id&&c.status==='已結案'&&!c.closeSyncState)){
+ const ghost=document.createElement('div');ghost.style.cssText='position:fixed;pointer-events:none;border-radius:14px;background:#6ce6c62a;z-index:10;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px';document.body.append(ghost);
+ janFx(ghost,[{scale:'1',opacity:1},{scale:'.9',opacity:0}],180);setTimeout(()=>ghost.remove(),180)}
+ prior.clear()
+};
+window.janSaved=n=>janFx(n,[{opacity:.5,translate:'0 4px'},{opacity:1,translate:'0 0'}],310);
+document.addEventListener('click',e=>{
+ if(e.target.closest('#gameEffectsToggle'))janStop();
+ let im=e.target.closest('img.dthumb328,img.photo-preview-img[data-photo-src]');
+ if(!im||!im.naturalWidth||e.ctrlKey||e.metaKey||!window.HTMLDialogElement||!im.matches('.dthumb328')&&!im.getAttribute('onclick')?.includes('window.open'))return;
+ const r=im.getBoundingClientRect(),dlg=document.createElement('dialog');
+ dlg.setAttribute('aria-label','報修照片');dlg.style.cssText='width:100vw;max-width:100%;height:100dvh;max-height:100%;padding:0;border:0;background:#100d18f5;color:white';
+ dlg.innerHTML='<img alt="放大檢視" style="display:block;width:100%;height:100%;object-fit:contain"><button type="button" style="position:absolute;right:12px;top:16px;padding:12px;color:white;background:#30293c;border-radius:14px">關閉 ✕</button>';
+ const photo=dlg.querySelector('img');photo.src=im.currentSrc||im.src;document.body.append(dlg);
+ dlg.onclose=()=>dlg.remove();dlg.onclick=()=>dlg.close();try{dlg.showModal()}catch{dlg.remove();return}
+ e.stopPropagation();e.preventDefault();janFx(photo,[{opacity:.6,transform:'translate('+(r.left+r.width/2-innerWidth/2)+'px,'+(r.top+r.height/2-innerHeight/2)+'px) scale(.15)'},{opacity:1,transform:'none'}],270)
+},true);
+let old=[],frame;
+function plots(){
+ const bars=[...document.querySelectorAll('#page-dash .oplot i')];if(!bars.length)return;
+ const heights=bars.map(el=>parseFloat(el.style.height));
+ bars.forEach((el,i)=>{if(old.length===bars.length&&janOn()){el.style.animation='none';if(old[i]!==heights[i])janFx(el,[{height:old[i]+'%'},{height:heights[i]+'%'}],380)}});old=heights
+}
+const pane=document.getElementById('page-dash');if(pane)new MutationObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(plots)}).observe(pane,{childList:true,subtree:true});
+})();
+</script></body></html>
 
 
 
