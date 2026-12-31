@@ -1,0 +1,168 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#251d30"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="收工單"><link rel="apple-touch-icon" href="../icon-192x192.png"><title>蕭師傅收工單｜渴望園區</title><style>body{margin:0;background:radial-gradient(ellipse at top right,#593c54,transparent 68%),#201b2b;min-height:100vh}main{max-width:580px;margin:auto;padding:26px 18px 70px}hr{border:0;border-top:1px solid #ffffff27;margin:17px 0}.d328{--gold:#ffda95;--mint:#7ee5cc;color:#fff8ef;font:15px/1.55 system-ui,"Microsoft JhengHei",sans-serif;letter-spacing:.02em;overflow-wrap:anywhere;color-scheme:dark}
+.d328 *{box-sizing:border-box}
+.d328 h1,.d328 h2,.d328 p{margin:0 0 9px;color:inherit}
+.d328 h1{font-size:26px}.d328 h2{font-size:19px}
+.d328 small,.d328 .sub{font-size:13px;color:#d2c6df}
+.d328 .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+.d328 .row>:first-child{margin-right:auto}
+.d328 .tile{padding:16px;border:1px solid #ffffff21;background:linear-gradient(115deg,#493f55a8,#352d42be);border-radius:16px;margin:12px 0;box-shadow:0 6px 20px #12091826}
+.d328 .tile.hot{border-color:#f8c678a6}
+.d328 .tile p{white-space:pre-line}.d328 a{color:var(--gold)}
+.d328 button,.d328 .btn,#caseActionContent .dispatch328{background:#463b52;color:#fff8ef;border-radius:11px;min-height:44px;font:bold 14px system-ui;padding:9px 14px;border:1px solid #ffffff36;cursor:pointer;transition:background .18s}
+.d328 button:hover,.d328 button[aria-pressed=true]{background:#604d69;border-color:#f3bf77}
+.d328 button.main,.d328 .main{background:linear-gradient(110deg,#ffe6b3,#edbd77);color:#30202c;border-color:#f3d69b}
+.d328 button:disabled{opacity:.56;cursor:wait}
+.d328 button:focus-visible,.d328 a:focus-visible{outline:3px solid #fbc479;outline-offset:2px}
+.d328 input:not([type=checkbox]),.d328 select,.d328 textarea{display:block;padding:12px;background:#221c30;color:#fff;border:1px solid #bda4cc66;border-radius:10px;min-height:46px;font:16px system-ui;width:100%;margin:5px 0 14px}
+.d328 label{display:block;margin:10px 0;font-size:14px}
+.d328 input[type=checkbox]{width:18px;height:18px;vertical-align:middle;accent-color:#f3c276}
+.d328 .checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:6px}
+.d328 .checks label{background:#ffffff0a;border-radius:9px;padding:10px 5px;margin:0}
+.d328 .checks label:has(:checked){color:var(--gold);background:#f8c4771a}
+.d328 .gold{color:var(--gold)}.d328 .mint{color:var(--mint)}
+.d328 .wide{width:100%;min-height:50px}
+.d328 img,.dthumb328{height:60px;width:68px;object-fit:cover;border-radius:9px;cursor:zoom-in}
+.d328 .hint{color:#ffdc98;margin:8px 0;font-size:15px}
+.d328 .head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.d328 .eyebrow{color:var(--gold);font-size:12px;font-weight:700;letter-spacing:.18em}
+dialog.d328{position:fixed;inset:0;margin:auto;width:min(570px,95vw);padding:18px;max-height:90dvh;background:#2d2539;border:1px solid #ebcc9980;border-radius:20px;box-shadow:0 28px 90px #130918aa;overscroll-behavior:contain}
+dialog.d328::backdrop{background:#140e20b8;backdrop-filter:blur(6px)}
+.d328 [hidden]{display:none!important}
+.d328 .head{position:sticky;top:-18px;z-index:2;background:#2d2539;padding:10px 0}
+.d328 .meters{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.d328 .meters button{text-align:left;padding:12px 16px;background:linear-gradient(120deg,#44384fef,#30293ceb);border:1px solid #eed7ff30;font-size:14px;font-weight:500}
+.d328 .meters button[aria-pressed=true]{border-color:#ffcf85;box-shadow:inset 0 -2px #ffcf85}
+.d328 .meters b{display:block;font:700 30px/1.35 system-ui;font-variant-numeric:tabular-nums}
+.d328 .meters button:nth-child(3) b{color:#ceb4ff}
+#dTop328{margin:0 0 12px}#dTop328 .row{margin:8px 0}
+#caseActionContent .dispatch328{width:100%;color:#ffda98;background:#3c2f48;margin-bottom:10px}
+#page-mgr #caseList .dthumb328{display:inline-block;margin:5px 6px 0 0;vertical-align:middle}
+#page-mgr #caseList .case-row-desc,#page-mgr #caseList .room-case-description{font-size:clamp(16px,1.2vw,20px)!important;line-height:1.48!important}
+#page-mgr #caseList .dbar328{display:block;padding:8px 12px;color:#f8dba0;font-size:13px;grid-column:1/-1}
+#page-mgr #caseList .dbar328 progress{width:100%;height:7px;accent-color:#84e2ce}
+#page-mgr #caseList .dbar328 details{color:#cec1d6}
+#page-mgr #caseList .dbar328 summary{cursor:pointer;padding-block:6px}
+#page-mgr #caseList .dbar328 span{display:block;opacity:.8}
+@keyframes flow328{from{opacity:.5;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes dot328{50%{box-shadow:0 0 13px #ffcd70}}
+@media(prefers-reduced-motion:no-preference){.d328 .tile,.arrive328{animation:flow328 .32s ease-out}.d328 .pulse:before{content:'';display:inline-block;border-radius:50%;background:#ffce78;width:8px;height:8px;margin-right:6px;animation:dot328 2s ease-in-out infinite}}
+@media(max-width:690px){.d328 .meters{gap:6px;grid-template-columns:1fr 1fr}.d328 .meters button{font-size:13px;padding:9px 12px}.d328 .meters b{font-size:24px}.d328 .tile{padding:13px}.d328 .row{gap:7px}.d328 button{padding:9px 11px}}
+#page-mgr .page-hero.hero-manager{display:flex!important;align-items:center!important;gap:12px!important;min-height:0!important;flex-wrap:nowrap!important;padding-block:12px!important}
+#page-mgr .hero-manager .page-hero-copy{flex:1!important;width:auto!important}
+#page-mgr .hero-manager #heroTools{width:auto!important;margin:0 0 0 auto!important;flex:0 0 auto!important}
+#page-mgr .hero-manager .page-title{font-size:24px!important}
+#dWin328[aria-busy=true] form,#dWin328[aria-busy=true] select,#dWin328[aria-busy=true] button{pointer-events:none;opacity:.65}
+#page-mgr .mgr-priority-row{display:none!important}
+#page-mgr .room-group-header .dbar328{min-width:0;max-width:100%;padding-inline:4px!important}
+#page-mgr .dbar328 span{white-space:normal;overflow-wrap:anywhere}
+#page-mgr .room-case-row:has(.room-case-hints) .room-case-description{color:#ffdda2}
+@media(max-width:700px){
+#page-mgr .dispatch-controls{padding:9px!important;gap:6px!important}
+#page-mgr .dispatch-controls .mgr-main-filter-row{display:flex!important;flex-flow:row wrap!important;gap:5px!important}
+#page-mgr .dispatch-controls #mgr-status-row{display:flex!important;flex:1 1 140px!important;gap:5px!important}
+#page-mgr .dispatch-controls #mgr-status-row button,#page-mgr .dispatch-controls #mgrHistoryBtn{font-size:13px!important;min-height:44px!important;padding:6px 8px!important;white-space:nowrap}
+#page-mgr .dispatch-controls #mgr-area-row{display:grid!important;grid-template-columns:repeat(3,1fr);gap:4px!important}
+#page-mgr .dispatch-controls #mgr-area-row button{font-size:13px!important;padding:5px!important;min-width:0!important}
+#page-mgr .mgr-toolbar{gap:5px!important}
+#dTop328 .meters button{display:flex;align-items:center;justify-content:space-between;min-height:54px}
+#dTop328 .meters b{font-size:22px}
+#page-mgr #caseList .room-group-header{flex-wrap:wrap!important}
+#page-mgr #caseList .dbar328{flex-basis:100%;width:100%;padding:3px 0}
+}
+#page-mgr .hero-manager #heroTools,#page-dash .hero-dashboard #heroTools{position:relative!important;inset:auto!important;justify-content:flex-end!important}
+#page-mgr .dispatch-controls .mgr-priority-row{display:none!important}
+#page-mgr .hero-manager .page-hero-copy,#page-dash .hero-dashboard .page-hero-copy{position:static!important;min-width:0!important}
+</style></head><body><main class="d328"><div class="eyebrow">渴望園區　／　設施服務中心</div><div class="row"><h1 id="who">蕭師傅收工單</h1><button id="retry" aria-label="重新整理">重新整理</button></div><div class="hint" id="notice" role="status"></div><section id="app"></section><button id="install" class="wide" hidden>加入手機主畫面</button><div class="tile" id="how" hidden><p>iPhone 請用 Safari 開啟，點「分享」→「加入主畫面」→「加入」。</p><p>Android 請用 Chrome 開啟，點右上角選單 →「加到主畫面」或「安裝應用程式」。</p><small>如果從 LINE 開啟，請先選擇用外部瀏覽器開啟。</small></div></main><script>const API_URL = 'https://script.google.com/macros/s/AKfycbyDHXpaV6JUrlLynauBCtYrgIw4kYKwDxpuPdSJmZ_7xpzPLczsijgIc2LE_3koJbMj/exec';
+const CASE_TYPE_GROUPS_ = {
+  '機電':['給排水','電力','消防','空調','弱電','電梯','照明'],
+  '建築':['建物','木工','鐵工','防水','油漆','泥作'],
+  '其他':['衛浴','庶務','其他']
+};function compressImage(file, maxSize, quality) {
+  return new Promise((resolve, reject) => {
+    // 原始檔案過大時直接提示，避免瀏覽器處理超大圖片卡死
+    const MAX_RAW_MB = 15;
+    if (file.size > MAX_RAW_MB * 1024 * 1024) {
+      reject(new Error('FILE_TOO_LARGE'));
+      return;
+    }
+    const reader = new FileReader();
+    const timeout = setTimeout(() => reject(new Error('TIMEOUT')), 15000);
+    reader.onerror = () => { clearTimeout(timeout); reject(new Error('READ_ERROR')); };
+    reader.onload = e => {
+      const img = new Image();
+      img.onerror = () => { clearTimeout(timeout); reject(new Error('IMAGE_ERROR')); };
+      img.onload = () => {
+        clearTimeout(timeout);
+        let w = img.width, h = img.height;
+        if (w > maxSize || h > maxSize) {
+          if (w > h) { h = Math.round(h * maxSize / w); w = maxSize; }
+          else { w = Math.round(w * maxSize / h); h = maxSize; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+const E=s=>String(s??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k])),by=id=>document.getElementById(id);
+const img328=url=>/^https:\/\//i.test(url)?'<a href="'+E(url)+'" target="_blank" rel="noopener noreferrer"><img loading="lazy" alt="查看照片" src="'+E(url)+'"></a>':'';
+async function req328(op,params={}){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000);
+ try{const res=await fetch(API_URL,{method:'POST',body:JSON.stringify({action:'dispatch328',op,...params}),signal:controller.signal,cache:'no-store'});const out=await res.json();if(!out.success)throw Object.assign(Error(out.message||'無法完成，請重新整理'),{code:out.code});return out}
+ catch(e){if(e.name==='AbortError'||e instanceof TypeError||e instanceof SyntaxError)throw Error('連線中斷，請先重新整理確認結果。');throw e}finally{clearTimeout(timer)}
+}
+function desc328(x){return '<small class="'+(x.priority?'gold pulse':'sub')+'">'+(x.priority?'優先處理　':'')+E(x.ref||'主管交辦')+'　'+E(x.created?.slice(0,10))+'</small><h2>'+E(x.place)+'</h2><p>'+E(x.title)+'</p>'+(x.memo?'<p class="gold">'+E(x.memo)+'</p>':'')+(x.photos||[]).map(img328).join('')+(x.team.length>1?'<small style="display:block">共同處理 · '+x.team.map(E).join('、')+'</small>':'')}
+async function run(f){if(busy)return;busy=true;hint.textContent='處理中…';try{await f();hint.textContent=''}catch(e){hint.textContent=e.message}finally{busy=false}}
+const app=by('app'),hint=by('notice'),standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let rows=[],busy=false,selected=null,install=null;
+const valid=s=>/^[0-9a-f]{64}$/.test(s),cache='repair-xiao-link',original=location.hash.slice(1);
+let link=original;
+try{if(!link&&standalone())link=localStorage.getItem(cache)||''}catch{}
+window.addEventListener('hashchange',()=>location.reload());
+const url=p=>new URL(p,location.href).href;
+function setup(){
+ const manifest={id:url('./'),name:'蕭師傅收工單',short_name:'收工單',display:'standalone',scope:url('./'),start_url:url('./')+'#'+link,background_color:'#251d30',theme_color:'#251d30',lang:'zh-Hant',icons:[192,512].map(n=>({src:url('../icon-'+n+'x'+n+'.png'),sizes:n+'x'+n,type:'image/png'}))};
+ let el=document.createElement('link');el.rel='manifest';el.href=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'}));document.head.append(el);
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js?v=3.17.1',{scope:'./'}).catch(()=>{});
+ window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();install=ev});
+ window.addEventListener('appinstalled',()=>{by('install').hidden=true;by('how').hidden=true});
+ by('install').onclick=async()=>{if(install){const e=install;install=null;await e.prompt()}else by('how').hidden=!by('how').hidden};
+}
+function locked(){rows=[];selected=null;by('install').hidden=by('how').hidden=true;app.innerHTML='<section class="tile"><h2>請使用主管提供的完整網址</h2>如果已更換網址，請用新連結開啟後重新加入主畫面。</section>'}
+async function list(){
+ if(!valid(link)){locked();return}
+ let data;
+ try{data=await req328('list',{link})}catch(e){if(e.code==='LINK_CHANGED'){locked();try{if(localStorage.getItem(cache)===link)localStorage.removeItem(cache)}catch{}}throw e}
+ if(data.name!=='蕭師傅'||!Array.isArray(data.rows)||data.rows.some(x=>!x.team?.includes(data.name))){locked();throw Error('無法確認派工資料')}
+ try{localStorage.setItem(cache,link)}catch{}
+ by('install').hidden=standalone();selected=null;
+ rows=data.rows.sort((a,b)=>Number(!!b.priority)-Number(!!a.priority));
+ by('who').textContent=data.name+'的收工單';
+ app.innerHTML='<div class="row"><strong>我的待辦　'+rows.length+' 項</strong></div>'+rows.map((x,i)=>'<article class="tile '+(x.priority?'hot':'')+'">'+desc328(x)+'<button class="main wide" data-i="'+i+'">回報完工　›</button></article>').join('')+(rows.length?'':'<div class="tile"><h2 class="mint">目前沒有待辦</h2>完成的工作會從清單移除。</div>');
+}
+function finish(i){
+ const x=rows[i];selected=x;
+ app.innerHTML='<div class="tile"><button id="back">‹ 返回清單</button><hr style="opacity:.15">'+desc328(x)+'<form>'+(x.ref?'<label>修繕類別<select id="kind">'+[...new Set([x.kind,...Object.values(CASE_TYPE_GROUPS_).flat()].filter(n=>n&&n!=="待分類"))].map(n=>'<option>'+E(n)+'</option>').join('')+'</select></label>':'')+'<label>處理說明（選填）<textarea rows="3" maxlength="600" id="note" placeholder="已完成"></textarea></label><label>完工照片（選填）<input type="file" accept="image/*" id="photo"></label><div id="preview"></div><button class="main wide">確認完工並結案</button><small>'+(x.ref?'會同步結案原報修工項。':'這是主管交辦，不列入報修統計。')+'</small></form></div>';
+ const file=by('photo');file.onchange=()=>{by('preview').replaceChildren();if(file.files[0]){let img=new Image();img.src=URL.createObjectURL(file.files[0]);img.onload=()=>URL.revokeObjectURL(img.src);by('preview').append(img)}};
+ app.querySelector('form').onsubmit=e=>{e.preventDefault();run(async()=>{
+ const photo=file.files[0]?await compressImage(file.files[0],1152,.74).catch(()=>{throw Error('無法處理照片，請換一張較小的照片')}):'';
+ if(photo.length>1390000)throw Error('照片過大，請換一張照片');
+ const a=await req328('finish',{link,id:x.id,rev:x.rev,note:by('note').value,photo,kind:by('kind')?.value});
+ app.innerHTML='<div class="tile"><h2 class="mint">已完成</h2>'+E(a.warning||'')+'<button id="refresh" class="wide">回到待辦</button></div>';selected=null;
+ try{await list();app.insertAdjacentHTML('afterbegin','<div class="mint" role="status">✓ 已結案　'+E(x.place)+' '+E(a.warning||'')+'</div>')}catch(e){throw Error('已結案，請更新清單')}
+ })};window.scrollTo(0,0)
+}
+
+app.onclick=e=>{if(busy)return;let b=e.target.closest('button');if(!b)return;if(['refresh','back'].includes(b.id))run(list);else if(b.dataset.i!=null)finish(+b.dataset.i)};
+by('retry').onclick=()=>{if(!selected||confirm('更新會清除尚未送出的內容，確定更新？'))run(list)};
+if(valid(link))setup();
+run(list);
+const refresh=()=>{if(!document.hidden&&valid(link)&&!selected&&!busy)run(list)};
+document.addEventListener('visibilitychange',refresh);
+setInterval(refresh,90000);
+</script></body></html>
