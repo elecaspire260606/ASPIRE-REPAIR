@@ -93,7 +93,7 @@ dialog.d328::backdrop{background:#140e20b8;backdrop-filter:blur(6px)}
 #app .empty{text-align:center;padding:30px 6px;color:#d6cddf;font-size:14px}
 @media(max-width:355px){#app .tabs button{font-size:14px}#app .zones{gap:4px}.d328 h1{font-size:21px}}
 @media(prefers-reduced-motion:reduce){#app .tile{animation:none}}
-</style></head><body><main class="d328"><div class="eyebrow">渴望園區　／　設施服務中心</div><div class="row"><h1 id="who">蕭師傅收工單</h1><button id="retry" aria-label="重新整理">重新整理</button></div><div class="hint" id="notice" role="status"></div><section id="app"></section><button id="install" class="wide" hidden>加入手機主畫面</button><div class="tile" id="how" hidden><p>iPhone 請用 Safari 開啟，點「分享」→「加入主畫面」→「加入」。</p><p>Android 請用 Chrome 開啟，點右上角選單 →「加到主畫面」或「安裝應用程式」。</p><small>如果從 LINE 開啟，請先選擇用外部瀏覽器開啟。</small></div></main><script>const API_URL = 'https://script.google.com/macros/s/AKfycbyDHXpaV6JUrlLynauBCtYrgIw4kYKwDxpuPdSJmZ_7xpzPLczsijgIc2LE_3koJbMj/exec';
+#app .tile{animation:none}.game-effects-off *{animation:none!important;transition:none!important}</style></head><body><main class="d328"><div class="eyebrow">渴望園區　／　設施服務中心</div><div class="row"><h1 id="who">蕭師傅收工單</h1><button id="retry" aria-label="重新整理">重新整理</button></div><div class="hint" id="notice" role="status"></div><section id="app"></section><button id="install" class="wide" hidden>加入手機主畫面</button><div class="tile" id="how" hidden><p>iPhone 請用 Safari 開啟，點「分享」→「加入主畫面」→「加入」。</p><p>Android 請用 Chrome 開啟，點右上角選單 →「加到主畫面」或「安裝應用程式」。</p><small>如果從 LINE 開啟，請先選擇用外部瀏覽器開啟。</small></div></main><script>const API_URL = 'https://script.google.com/macros/s/AKfycbyDHXpaV6JUrlLynauBCtYrgIw4kYKwDxpuPdSJmZ_7xpzPLczsijgIc2LE_3koJbMj/exec';
 const CASE_TYPE_GROUPS_ = {
   '機電':['給排水','電力','消防','空調','弱電','電梯','照明'],
   '建築':['建物','木工','鐵工','防水','油漆','泥作'],
@@ -164,6 +164,30 @@ async function list(){
  by('install').hidden=standalone();selected=null;
  update330(data);
 }
+
+function janOn(){return !document.hidden&&!document.querySelector('.game-effects-off')&&!matchMedia('(prefers-reduced-motion: reduce)').matches}
+function janFx(node,frames,ms=240){
+ try{if(!node?.animate||!janOn())return;
+ const a=node.animate(frames,{easing:'cubic-bezier(.2,.75,.2,1)',duration:matchMedia('(max-width:680px)').matches?Math.min(180,ms):ms});a.id='jan27'}
+ catch{}
+}
+function janStop(){document.getAnimations?.().forEach(a=>{if(a.id==='jan27')a.cancel()})}
+document.addEventListener('visibilitychange',janStop);
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',janStop);
+
+const switchFx=document.createElement('button');switchFx.type='button';
+function changeFx(off){document.body.classList.toggle('game-effects-off',off);switchFx.textContent=off?'動效關':'動效開';switchFx.setAttribute('aria-pressed',String(!off));if(off)janStop()}
+try{changeFx(localStorage.getItem('xiaoFx')==='off')}catch{changeFx(false)}
+switchFx.onclick=()=>{changeFx(!document.body.classList.contains('game-effects-off'));try{localStorage.setItem('xiaoFx',document.body.classList.contains('game-effects-off')?'off':'on')}catch{}};
+app.after(switchFx);
+function janTransfer(){const tab=app.querySelector('[data-tab="1"]');if(!tab)return;
+ janFx(tab,[{scale:'1'},{scale:'1.055',backgroundColor:'#127566'},{scale:'1'}],420);
+ const msg=app.querySelector('[data-notice],.mint');if(msg)janFx(msg,[{opacity:.5,translate:'0 6px'},{opacity:1,translate:'0 0'}]);
+ if(!janOn()||innerWidth<620)return;
+ const r=tab.getBoundingClientRect();if(r.top<0)return;
+ const dot=document.createElement('span');dot.textContent='✓';dot.style.cssText='position:fixed;pointer-events:none;z-index:12;color:white;background:#117c66;border-radius:50%;padding:4px 8px;top:'+r.top+'px;left:'+r.left+'px';document.body.append(dot);
+ janFx(dot,[{translate:'-45px 110px',opacity:.8},{translate:'0 0',opacity:0}],320);setTimeout(()=>dot.remove(),315)
+}
 const zones=['會館','雅舍','研究園','智尊'];
 let completed=false,zone='',limit=20,notice='',focusDone='',prevList='';
 function placeZone(x){
@@ -195,7 +219,7 @@ function update330(data){
  rows=data.rows.map(x=>({...x,zone:placeZone(x)})).sort((a,b)=>a.done&&b.done?String(b.done).replaceAll('-','/').localeCompare(String(a.done).replaceAll('-','/')):a.done?1:b.done?-1:Number(!!b.priority)-Number(!!a.priority));
  const moved=rows.filter(x=>old.has(x.id)&&x.done&&x.by!=='蕭師傅');
  if(moved.length){const x=moved[0];notice=moved.length>1?moved.length+' 件工作已移至已結案':x.place+' 已由'+(x.by||'同仁')+'完成';focusDone=moved.length===1?x.zone:''}
- by('who').textContent='蕭師傅的收工單';render330()
+ by('who').textContent='蕭師傅的收工單';render330();if(moved.length)janTransfer()
 }
 function finish(i){
  const x=rows[i];if(!x||x.done)return;selected=x;
@@ -211,7 +235,7 @@ function finish(i){
  selected=null;update330(data);if(!data.rows.some(t=>t.id===x.id&&t.done))throw Error('派工已有異動，已更新清單。');return
  }}throw e}
  app.innerHTML='<div class="tile"><h2 class="mint">已完成</h2>'+E(a.warning||'')+'<button id="refresh" class="wide">回到待辦</button></div>';selected=null;
- try{await list();app.insertAdjacentHTML('afterbegin','<div class="mint" role="status">✓ 已結案　'+E(x.place)+' '+E(a.warning||'')+'</div>')}catch(e){throw Error('已結案，請更新清單')}
+ try{await list();app.insertAdjacentHTML('afterbegin','<div class="mint" role="status">✓ 已結案　'+E(x.place)+' '+E(a.warning||'')+'</div>');janTransfer()}catch(e){throw Error('已結案，請更新清單')}
  })};window.scrollTo(0,0)
 }
 
@@ -221,7 +245,7 @@ app.onclick=e=>{if(busy)return;let b=e.target.closest('button');if(!b)return;
  if('tab'in d){completed=d.tab==='1';zone='';if(completed)notice=''}
  if('zone'in d)zone=d.zone===zone?'':d.zone;
  if('notice'in d){completed=true;zone=focusDone;notice=''}
- limit='more'in d?limit+20:20;render330();return}
+ limit='more'in d?limit+20:20;render330();janFx(app.querySelector('.scope'),[{opacity:.5},{opacity:1}],145);return}
  if(['refresh','back'].includes(b.id))run(list);else if(b.dataset.i!=null)finish(+b.dataset.i)};
 by('retry').onclick=()=>{if(!selected||confirm('更新會清除尚未送出的內容，確定更新？'))run(list)};
 if(valid(link))setup();
