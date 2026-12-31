@@ -2287,7 +2287,7 @@
 <div id="page-dash" class="page">
   <div class="page-hero hero-dashboard">
     <div class="page-hero-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/><path d="m3 7 6-4 6 5 6-5"/></svg></div>
-    <div class="page-hero-copy"><h1 class="page-title">營運總覽</h1></div>
+    <div class="page-hero-copy"><h1 class="page-title">修繕統計</h1></div>
   </div>
   <div class="dash-board">
   <div class="dash-utility-actions">
@@ -2820,7 +2820,7 @@ let currentFilter = '待處理';
 let currentQueryFilter = '待處理';
 let currentMgrArea = 'all';
 let currentQueryArea = 'all';
-let currentTimeFilter = 'all';
+let currentTimeFilter = 'm'+(new Date().getMonth()+1);
 let currentYear = new Date().getFullYear();
 let currentAreaDashFilter = 'all';
 let todayPriority = false;
@@ -2943,7 +2943,7 @@ async function refreshStats() {
   btn.classList.add('spinning');
   // 依目前所在頁面強制重抓對應的資料來源：修繕管理用專用API，其餘頁面沿用完整歷史資料
   if (currentPageId === 'rooms') await refreshRooms319_();
-  else if (currentPageId === 'dash') await loadDashboardSnapshot(true);
+  else if (currentPageId === 'dash') {window.ops31?.refresh();await loadDashboardSnapshot(true);}
   else if (currentPageId === 'mgr') await refreshManagerCases();
   else await loadCases(true);
   setTimeout(()=>btn.classList.remove('spinning'), 700);
@@ -3100,6 +3100,7 @@ function getStoredAuthToken() {
 }
 
 function clearStoredAuth() {
+  window.ops31?.clear();
   localStorage.removeItem('adminToken');
   localStorage.removeItem('adminTokenExpiresAt');
   localStorage.removeItem('adminRole');
@@ -3280,6 +3281,7 @@ function switchPage(id) {
   const idx = ['form','query','mgr','dash','rooms'].indexOf(id);
   if (idx>=0) document.querySelectorAll('.nav-tab')[idx].classList.add('active');
   currentPageId = id;
+  if(id==='dash')window.ops31?.paint();
   mountHeroTools_(id);
   if(id==='rooms'){enterRooms319_();return;}
   if (id === 'dash') {
@@ -5275,7 +5277,7 @@ function initTimeFilterBtn() {
       sel.appendChild(opt);
     }
   }
-  const btn = document.getElementById('time-btn-all');
+  const btn = document.getElementById('time-btn-'+currentTimeFilter.slice(1));
   if (btn) btn.classList.add('active');
 }
 
@@ -5553,6 +5555,7 @@ async function prefetchDashboard_() {
 }
 
 async function loadDashboardSnapshot(force) {
+  window.ops31?.paint();
   const mySeq=++dashboardSnapshotSeq, params=dashboardDatasetParams(), key=dashboardParamsKey_(params);
   if(force){ locationStatsSeq++; locationStatsInFlightKey=''; locationStatsMemoryCache.clear(); }
 
@@ -5892,6 +5895,7 @@ function renderDashboard() {
   if (!snap) return; // 還沒有任何資料可以畫，loadDashboardSnapshot()拿到資料後會再呼叫這裡
   const showCloserChart = localStorage.getItem('adminRole') === 'super';
 
+  window.ops31?.sync();
   updateDashboardStatValues_(snap);
 
   renderPieChart('areaChart', snap.areaCounts, AREA_COLORS, snap.total, 'drillByArea');
@@ -5933,12 +5937,12 @@ function renderCaseRows(cases, sourceKey) {
   return cases.map((c,i)=>`
     <div class="drill-row-clickable" onclick="openCasePanel(window.caseListSources['${sourceKey}'][${i}])" style="padding:10px 10px;border-bottom:1px solid #f5f0eb;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
-        <div style="font-size:11px;color:#bbb;">${c.caseId} · ${c.datetime||c.date}</div>
+        <div style="font-size:11px;color:#bbb;">${escapeHtml_(c.caseId)} · ${escapeHtml_(c.datetime||c.date)}</div>
         <span class="badge ${c.status==='待處理'?'pending':'done'}" style="font-size:10px;padding:2px 8px;">${Work320.isTransferred(c)?'轉總務':c.status}</span>
       </div>
-      <div style="font-size:12px;color:#999;margin-bottom:2px;">${effArea(c)} · ${c.normalizedLocation||normalizeLocation(c.location)||c.location||'—'}</div>
-      <div style="font-size:13px;color:#333;margin-bottom:4px;">${c.description}</div>
-      ${c.repairNote?`<div style="font-size:12px;color:#888;font-style:italic;">📋 ${c.status==='已結案'?'結案紀錄':'處理進度'}：${c.repairNote}</div>`:''}
+      <div style="font-size:12px;color:#999;margin-bottom:2px;">${escapeHtml_(effArea(c))} · ${escapeHtml_(c.normalizedLocation||normalizeLocation(c.location)||c.location||'—')}</div>
+      <div style="font-size:13px;color:#333;margin-bottom:4px;">${escapeHtml_(c.description)}</div>
+      ${c.repairNote?`<div style="font-size:12px;color:#888;font-style:italic;">📋 ${c.status==='已結案'?'結案紀錄':'處理進度'}：${escapeHtml_(c.repairNote)}</div>`:''}
     </div>`).join('');
 }
 
@@ -6856,6 +6860,268 @@ if ('serviceWorker' in navigator) {
 
 <script src="case-editor.js?v=3.21.5"></script>
 <script src="game-ui.js?v=3.23.0.1"></script>
+<style id="ops-stats-31">#page-dash{max-width:1480px;font-variant-numeric:tabular-nums}
+#page-dash .dash-board{--gold:#ffcf88;--soft:#d5ccdc;--line31:#fff3eb24;background:linear-gradient(115deg,#2c2639eb,#292532e8);padding:clamp(12px,1.6vw,25px);border:1px solid #f4d2c33b;border-radius:18px;color:#fff8ef;box-shadow:0 15px 50px #140f2126}
+#page-dash .dash-board [hidden]{display:none!important}
+#page-dash .dash-board :is(button,select,input):focus-visible{outline:3px solid #ffd989;outline-offset:2px;box-shadow:0 0 0 2px #37273d}
+#opsNav,#opsNav nav,#opsBar,.ocalnav,.olegend,.osummary{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#opsNav{border-bottom:1px solid var(--line31);padding-bottom:14px;margin-bottom:14px}
+#opsNav nav{flex:1;gap:4px}
+#opsNav button,#opsBar button.time-btn,.ocalnav button,.opCharts button{appearance:none;font:inherit;cursor:pointer;color:inherit;background:none;box-shadow:none;border:0;text-align:left;min-width:0;border-radius:8px}
+#opsNav button,#opsBar button.time-btn,.ocalnav button{padding:8px 13px;min-height:42px;font-size:14px;font-weight:600;color:#e6deef;white-space:nowrap;line-height:1.4}
+#opsNav button[aria-pressed=true]{color:var(--gold);background:#f5cb8317;box-shadow:inset 0 -2px var(--gold)}
+#opsNav #opsScreen,.ocalnav button{border:1px solid #fff3eb42}
+#opsNav button.report{background:linear-gradient(#ffe5b2,#efbe72);color:#342530;box-shadow:inset 0 1px #fff7,0 3px 8px #130f233a}
+#opsBar .dash-year-label{display:none}
+#opsBar .dash-year-row,#opsBar .time-filter-row,#opsBar .dash-area-row{margin:0;padding:0;border:0;flex-wrap:wrap;overflow:visible;gap:4px;display:flex}
+#opsBar .dash-area-row{width:100%;margin-top:2px}
+#page-dash #opsBar #yearSelector,#opsBar input{height:40px;min-width:0;max-width:100%;color:#fff3db!important;background:#42394f!important;border:1px solid #ffffff3b!important;color-scheme:dark;border-radius:8px}
+#page-dash #opsBar .time-btn{font-size:14px;padding:6px 12px;min-height:37px;color:#dcd4e6;border:1px solid transparent;background:#ffffff06}
+#page-dash #opsBar .time-btn.active{color:#fff3cf;background:#64506a;border:1px solid #ffdb9380}
+#opsInfo,.onote{font-size:13px;color:var(--soft);line-height:1.6}
+#opsInfo{margin:12px 0}
+#opsBar #customRangeWrap{max-width:100%;flex-wrap:wrap}
+#opsBar #customRangeWrap input{flex:1;max-width:46%}
+.opCharts h3{font-size:17px;letter-spacing:.03em;color:#fff6e8;margin:0 0 14px}
+.okpis,.ogrid,.oturn{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.ogrid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}
+#page-dash .okpis button,.opanel{background:linear-gradient(130deg,#ffffff0f,#ffffff05);border:1px solid var(--line31);box-shadow:inset 0 1px #fff1;border-radius:14px;padding:clamp(14px,1.3vw,22px);min-width:0}
+#page-dash .okpis button{border-top:2px solid var(--tone);color:#f6edf8;font-size:15px}
+.okpis button div{display:flex;align-items:baseline;gap:5px;margin:7px 0}
+.okpis b{font:650 clamp(28px,2.65vw,44px)/1.12 system-ui;color:var(--tone);letter-spacing:-.04em}
+.okpis svg{width:35%;margin-left:auto;align-self:center;max-width:108px}
+.okpis small,.orank small{color:var(--soft);font-size:13px}
+.osummary{padding:14px 0;color:#f6eef8;font-size:15px;line-height:1.65}
+.osummary strong{color:var(--gold);padding-right:6px}
+.opanel{margin-bottom:14px}
+.olegend{gap:6px 15px;font-size:13px}
+.olegend span:before{content:'';display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;background:var(--tone)}
+.oplot{display:flex;position:relative;margin:15px 0 10px}
+.oplot button{flex:1;padding:0;display:grid;grid-template-rows:24px 145px 24px;justify-items:center;align-items:center;font-size:13px}
+.oplot div{background:repeating-linear-gradient(to top,#ffffff16 0 1px,transparent 1px 25%);width:100%;height:100%;display:flex;align-items:end;gap:5%;justify-content:center}
+.oplot i{width:26%;background:#ffcf88;border-radius:3px 3px 0 0;transform-origin:bottom}
+.oplot i+i{background:#76ded0}
+.oplot svg{position:absolute;width:100%;height:145px;top:24px;left:0;overflow:visible;pointer-events:none}
+.oplot small{color:#e3d9eb;font-size:12px}
+.onote{margin:8px 0 0}
+#opRead{color:#ffdc9c}
+.oareas>div,.oareas button{display:grid;grid-template-columns:1.25fr .7fr 1fr 1fr;align-items:center;gap:4px;width:100%;padding:5px 4px 11px;font-size:14px!important}
+.oareas>div{font-size:13px!important;color:var(--soft)}
+.oareas button{position:relative;min-height:48px;margin:3px 0}
+.oareas span:not(:first-child){text-align:right}
+.oareas button span:first-child{color:var(--tone);font-weight:700}
+.oareas button:after{content:'';position:absolute;inset:auto 4px 4px;height:4px;border-radius:4px;background:linear-gradient(to right,var(--tone) var(--pct),#ffffff12 var(--pct));transform-origin:left}
+.orank{display:grid;grid-template-columns:1fr auto;gap:4px;width:100%;padding:9px 4px;overflow-wrap:anywhere;line-height:1.5}
+.orank b{color:#ffda99}
+.orank i,.orank small{grid-column:1/-1}
+.orank i{height:4px;background:#85d9cf;border-radius:4px;transform-origin:left}
+.ocalnav{justify-content:space-between;margin-bottom:8px}
+.ocal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.ocal span{text-align:center;font-size:13px;color:var(--soft)}
+.opCharts .ocal button{background:rgba(116,222,207,var(--int));padding:6px;font-size:12px}
+.ocal b,.oturn b{display:block;font-size:19px;text-align:right}
+.ocal button:disabled,.ocalnav button:disabled,.oplot button:disabled{opacity:.48;cursor:default}
+.oturn{grid-template-columns:1fr 1fr;gap:6px}
+.oturn button{background:#ffffff09;padding:12px;font-size:14px}
+.oturn b{text-align:left;color:#ffda99;margin-top:6px;font-size:26px}
+#page-dash .opane .dash-utility-actions{display:flex;flex-wrap:wrap;gap:10px}
+#page-dash .opane .chart-wrap{min-width:0;overflow-wrap:anywhere}
+#page-dash .opane .work-toolbar{flex-wrap:wrap}
+body.opsFull{padding:0!important;margin:0!important}
+body.opsFull .nav,body.opsFull .stats-bar,body.opsFull #page-dash .page-hero,body.opsFull #caseSyncStrip{display:none!important}
+body.opsFull #page-dash{max-width:1660px;width:100%;padding:14px;margin:auto}
+body.opsFull #opsBar,body.opsFull #opsNav nav,body.opsFull #opsNav .report{display:none}
+body.opsFull #opsNav{justify-content:flex-end;border:none;margin:0;padding:0}
+body.opsFull #opsNav:before{content:'渴望園區　修繕營運總覽';font-size:21px;color:#ffdc9c;margin-right:auto}
+@media(hover:hover){#page-dash :is(.opCharts,#opsNav,#opsBar) button:not(:disabled):hover{background-color:#ffffff17;box-shadow:inset 0 0 0 1px #ffde914d}}
+@media(prefers-reduced-motion:no-preference){.oplot i{animation:ogrow .48s ease-out}.orank i,.oareas button:after{animation:ogrowX .45s ease-out}@keyframes ogrow{from{transform:scaleY(0)}}@keyframes ogrowX{from{transform:scaleX(0)}}}
+@media(pointer:coarse){#page-dash #opsBar .time-btn,#opsNav button,.ocalnav button,.opCharts .ocal button{min-height:44px}}
+@media(max-width:1180px){.ogrid{grid-template-columns:minmax(0,1fr)}#opsNav nav{flex:1 0 100%}#opsNav #opsScreen{margin-left:auto}}
+@media(max-width:760px){.okpis{grid-template-columns:1fr 1fr;gap:8px}.okpis svg{display:none}#opsNav nav{display:grid;grid-template-columns:1fr 1fr}#opsNav nav button{text-align:center;padding-inline:4px}#page-dash #opsBar .time-btn{padding:6px 9px;flex:1}#opsBar #month-filter-row{display:grid;width:100%;grid-template-columns:repeat(7,1fr)}#page-dash #opsBar #month-filter-row button{padding:4px 0;font-size:13px;width:100%;min-width:0}#page-dash #opsBar .dash-area-row{display:grid;grid-template-columns:repeat(3,1fr)}.oplot small{font-size:11px}.oplot button{font-size:11px}.opanel{padding:12px}.oareas>div,.oareas button{font-size:12px!important}.ocal{gap:3px}.opCharts .ocal button{padding:4px}.ocal b{font-size:16px}.opCharts .oturn button{padding:7px;font-size:13px}#page-dash .okpis button{padding:12px}#opsBar .dash-year-row{width:100%}#page-dash #opsBar #yearSelector{width:100%}}
+#page-dash .page-hero.hero-dashboard{display:flex!important;align-items:center!important;min-height:0!important;padding-block:14px!important;gap:12px!important;flex-wrap:nowrap!important}
+#page-dash .hero-dashboard .page-hero-copy{flex:1!important;width:auto!important}
+#page-dash .hero-dashboard #heroTools{flex:0 0 auto!important;width:auto!important;margin:0 0 0 auto!important}
+body.opsFull #page-dash .page-hero.hero-dashboard{display:none!important}
+#page-dash .dash-board.invalid-period .opane:not(#opsPane3){display:none!important}
+</style>
+<script>
+/* Repair analytics. Use the existing authenticated report reader. Never write cases. */
+(()=>{
+const root=document.querySelector('#page-dash .dash-board'), q=s=>root.querySelector(s), el=id=>document.getElementById(id), esc=v=>escapeHtml_(String(v??''));
+const box=(id,cls='')=>{const d=document.createElement('div');d.id=id;d.className=cls;return d};
+const nav=box('opsNav'), bar=box('opsBar'), tabs=['營運總覽','修繕分析','工作量分析','管理工具'], panes=tabs.map((t,i)=>box('opsPane'+i,'opane')),report=q('.report'),utility=q('.dash-utility-actions');
+nav.innerHTML='<nav aria-label="統計分頁">'+tabs.map((t,i)=>'<button data-tab="'+i+'">'+t+'</button>').join('')+'</nav><button id="opsScreen">⛶ 簡報模式</button>';
+nav.append(report);root.prepend(nav);
+bar.append(q('.dash-year-row'),q('#month-filter-row'),q('.dash-area-row'),q('#customRangeWrap'));
+const info=box('opsInfo');root.append(bar,info,...panes);
+const old=q('.stats-grid'),pies=q('.pie-chart-grid'),cat=q('.case-type-card'),closer=q('#closerChartWrap'),loc=q('#locationTable').parentElement,recent=q('#recentList').parentElement;
+panes[3].append(utility,...root.querySelectorAll('section.health-panel326'));
+const charts=panes.slice(0,3).map((p,i)=>{let d=box('opChart'+i,'opCharts');p.append(d);return d});
+panes[1].append(cat,loc,pies,recent);panes[2].append(closer);
+old.hidden=true;old.style.setProperty('display','none','important');
+pies.querySelector('.chart-title').textContent='各場域工項占比';
+closer.querySelector('.chart-title').firstChild.textContent='依報修日統計的結案人分布 ';
+el('time-btn-all').textContent='全年';
+el('dateFrom').setAttribute('aria-label','統計起日');el('dateTo').setAttribute('aria-label','統計迄日');
+el('yearSelector').setAttribute('aria-label','統計年份');
+const D=86400000,iso=n=>new Date(n*D).toISOString().slice(0,10),today=()=>Math.floor((Date.now()+8*3600000)/D),day=(y,m,d)=>Date.UTC(y,m-1,d)/D;
+function parse(v){
+ if(!v)return null;
+ const a=String(v).trim(),m=a.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})/);
+ if(m&&!/T.*(Z|[+-]\d\d:?\d\d)$/.test(a)){let n=day(+m[1],+m[2],+m[3]);return iso(n)===[m[1],m[2].padStart(2,'0'),m[3].padStart(2,'0')].join('-')?n:null}
+ let t=Date.parse(a);return Number.isFinite(t)?Math.floor((t+28800000)/D):null
+}
+const areas=['會館','雅舍','研究園','智尊','其他'],colors=['#73e1d2','#c8aaff','#86bcff','#ffaf94','#c8c3ce'],area=c=>{let a=String(effArea(c)||'').trim();return a.startsWith('雅舍')?'雅舍':areas.includes(a)?a:'其他'};
+function period(){
+ let {year:y,month:m,dateFrom,dateTo}=dashboardQueryParams(),mo=+m.slice(1),a,b,p,u;
+ if(m==='custom'){a=parse(dateFrom);b=parse(dateTo);if(a==null||b==null||a>b)return null;u=a-1;p=a-(b-a+1)}
+ else {let full=m==='all';a=day(y,full?1:mo,1);b=day(y,full?13:mo+1,1)-1;p=full?day(y-1,1,1):day(y,mo-1,1);u=a-1}
+ if(b>today()&&a<=today()){b=today();u=Math.min(u,p+b-a)}
+ return {a,b,p,u,y:+iso(b).slice(0,4)}
+}
+const bucket=(arr,key)=>{let m=new Map();for(const x of arr){let k=key(x);if(!m.has(k))m.set(k,[]);m.get(k).push(x)}return [...m.entries()].sort((a,b)=>b[1].length-a[1].length)};
+function model(data){
+ let items=[],seen=new Set(),bad=0;
+ for(const c of data){
+ if(c.flagReason||Work320.isTransferred(c)||!['待處理','已結案'].includes(c.status))continue;
+ let id=c.caseId||('row'+(c.rowIndex??items.length));if(seen.has(id))continue;seen.add(id);
+ let a=parse(c.datetime||c.date),b=parse(c.closeDatetime),open=c.status==='待處理';
+ if(open||a!=null&&b<a)b=null;if(a==null||(!open&&b==null))bad++;
+ let site=String(effArea(c)||'').trim(),place=String(c.normalizedLocation||c.location||'').normalize('NFKC').trim();
+ items.push({c,a,b,open,id:c.turnoverId?'t:'+c.turnoverId:'c:'+id,area:area(c),loc:place?site+' · '+place:'',type:Work320.base(c).category||'待分類'})
+ }
+ const cases=bucket(items,x=>x.id).map(([id,list])=>{
+ let open=list.some(x=>x.open),dates=list.map(x=>x.a).filter(x=>x!=null);
+ return {...list[0],list,open,a:dates.length?Math.min(...dates):null,b:open||list.some(x=>x.b==null)?null:Math.max(...list.map(x=>x.b))}
+ });
+ return {items,cases,bad,start:items.reduce((a,x)=>Math.min(a,x.a??Infinity),Infinity)}
+}
+let version='',db=null,busy=false,epoch=0,tab=0,heat=null,links=[],last='',failed=false;
+const range=(xs,k,a,b)=>xs.filter(x=>x[k]!=null&&x[k]>=a&&x[k]<=b),fmt=n=>n.toLocaleString('zh-TW'),ds=n=>iso(n).replaceAll('-','/'),span=(a,b)=>ds(a)+' – '+ds(b),empty='<p class="onote">此期間沒有符合條件的紀錄</p>';
+function link(title,rows){return ' data-detail="'+(links.push([title,rows])-1)+'"'}
+function panel(title,body,sub=''){return '<section class="opanel"><h3>'+title+'</h3>'+body+(sub?'<p class="onote">'+sub+'</p>':'')+'</section>'}
+function delta(n,p,valid,unit='件'){if(!valid)return '上期資料不足';if(n===p)return '與上期持平';return (n>p?'增加 ':'減少 ')+(p?Math.abs((n-p)*100/p).toFixed(1)+'%':n+unit)}
+function spark(vals,color){
+ let max=Math.max(1,...vals),points=vals.map((v,i)=>[i*94/(vals.length-1)+3,30-v*25/max]);
+ return '<svg aria-hidden="true" viewBox="0 0 100 34"><polyline fill="none" stroke="'+color+'" stroke-width="2" stroke-linejoin="round" points="'+points.join(' ')+'"/><circle r="3" fill="'+color+'" cx="'+points.at(-1)[0]+'" cy="'+points.at(-1)[1]+'"/></svg>'
+}
+function trend(y,cases){
+ const rows=Array.from({length:12},(_,i)=>{
+ let a=day(y,i+1,1),b=Math.min(today(),day(y,i+2,1)-1),p=day(y-1,i+1,1),u=Math.min(day(y-1,i+2,1)-1,p+b-a);
+ return [range(cases,'a',a,b),range(cases,'b',a,b),cases.filter(x=>x.a!=null&&x.a<=b&&(x.open||x.b>b)),db.start<=p?range(cases,'a',p,u):null,a<=today()&&b>=db.start]});
+ const max=Math.max(1,...rows.filter(r=>r[4]).flatMap(r=>r.slice(0,4).map(z=>z?.length||0)));
+ let series=[0,1,2,3].map((j)=>rows.map(r=>r[4]?r[j]?.length:null));
+ let body='<div class="olegend">提醒</div>'.replace('提醒',['新增','結案','月底未結','去年新增'].map((l,i)=>'<span style="--tone:'+['#ffcf88','#76ded0','#c6adff','#b9c2d9'][i]+'">'+l+'</span>').join(''));
+ body+='<div class="oplot">'+rows.map((r,i)=>{
+ let label=(i+1)+'月',title=label+'　新增 '+r[0].length+' 件，結案 '+r[1].length+' 件，未結 '+r[2].length+' 件，去年新增 '+(r[3]?.length??'—');
+ return '<button '+(r[4]?link(label+'新增',r[0])+' title="'+title+'" aria-label="'+title+'"':'disabled')+'><span>'+ (r[4]?r[0].length:'—')+'</span><div>'+[0,1].map(j=>'<i style="height:'+r[j].length*100/max+'%"></i>').join('')+'</div><small>'+label+'</small></button>'}).join('')+
+ '<svg viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">'+[2,3].map(j=>{let d='',dots='';series[j].forEach((v,i)=>{if(v==null)return;let x=50+100*i,h=120-120*v/max;d+=(series[j][i-1]==null?'M':'L')+x+' '+h;dots+='<circle cx="'+x+'" cy="'+h+'" r="3"/>'});return '<g fill="'+(j===2?'#c6adff':'#b9c2d9')+'"><path d="'+d+'" stroke="'+(j===2?'#c6adff':'#b9c2d9')+'" fill="none" vector-effect="non-scaling-stroke" stroke-width="2" '+(j===3?'stroke-dasharray="4 4"':'')+'/>'+dots+'</g>'}).join('')+'</svg></div>';
+ return panel(y+' 年案件趨勢',body+'<div id="opRead" class="onote" aria-live="polite">數字為新增件數，點月份查看新增明細</div>','未結依報修日與結案日回推，本月截至今日。')
+}
+function overview(ctx){
+ const {a,b,p,u,y,cases,items,added,done,opens,works,valid}=ctx;
+ const cut=today()-Number(iso(today()).slice(-2)),before=cases.filter(x=>x.a!=null&&x.a<=cut&&(x.open||x.b>cut)).length;
+ let prev=[range(cases,'a',p,u),range(cases,'b',p,u),cases.filter(x=>x.a!=null&&x.a<=u&&(x.open||x.b>u)),range(items,'b',p,u)];
+ let cards='<div class="okpis">'+[added,done,opens,works].map((rows,i)=>{
+ const label=['新增案件','結案案件','目前未結案','完成工項'][i],unit=i===3?'項':'件',tone=['#ffcf88','#78e4ce','#c7afff','#93c4ff'][i],base=i===3?items:cases;
+ let vals=Array.from({length:8},(_,j)=>{let l=i===2?today()-7+j:a+Math.floor((b-a+1)*j/8),r=i===2?l:a-1+Math.floor((b-a+1)*(j+1)/8);return i===2?cases.filter(x=>x.a!=null&&x.a<=r&&(x.open||x.b>r)).length:range(base,i===0?'a':'b',l,r).length});
+ return '<button style="--tone:'+tone+'"'+link(label,rows)+'><span>'+label+'</span><div><b data-count="'+rows.length+'">'+fmt(rows.length)+'</b> '+unit+spark(vals,tone)+'</div><small>'+(i===2?(db.start<=cut?'即時 · 較上月底 '+(opens.length>before?'+':'')+(opens.length-before)+' 件':'即時 · 全期間'):delta(rows.length,prev[i].length,valid,unit))+'</small></button>'}).join('')+'</div>';
+ let peak=bucket(added,x=>x.area)[0],cat=bucket(works,x=>x.type)[0];
+ let summary='新增 '+added.length+' 件，'+(valid?delta(added.length,prev[0].length,true).replace('增加','比上期增加').replace('減少','比上期減少'):'上期資料不足')+'。'+(peak&&currentAreaDashFilter==='all'?peak[0]+'新增最多，共 '+peak[1].length+' 件。':'')+(cat?'完成工項以'+esc(cat[0])+'最多，共 '+cat[1].length+' 項。':'');
+ let body='<div class="oareas"><div><span>場域</span><span>新增</span><span>目前未結</span><span>完成工項</span></div>'+areas.map((name,i)=>{
+ let n=added.filter(x=>x.area===name).length,o=opens.filter(x=>x.area===name).length,w=works.filter(x=>x.area===name).length;
+ if((currentAreaDashFilter!=='all'&&currentAreaDashFilter!==name)||(name==='其他'&&!n&&!o&&!w))return '';
+ return '<button data-area-index="'+i+'" style="--tone:'+colors[i]+';--pct:'+100*n/Math.max(1,added.length)+'%"><span>'+name+'</span><span>'+n+'</span><span>'+o+'</span><span>'+w+'</span></button>'}).join('')+'</div>';
+ return cards+'<p class="osummary"><strong>營運摘要</strong>'+summary+'</p><div class="ogrid">'+trend(y,cases)+panel('場域分布',body,'色條為新增占比，點場域查看修繕分析。')+'</div><p class="onote">比較期間 '+span(p,u)+'。整修案依整併編號計一案，最後一項完成才算結案。完成工項依結案日逐項計算，排除轉總務及註記排除項目。</p>'
+}
+function ranks(rows,unit='件'){
+ let max=Math.max(1,...rows.map(r=>r[1].length));
+ return rows.length?rows.map(([name,list,note])=>'<button class="orank"'+link(name,list)+'><span>'+esc(name)+'</span><b>'+list.length+' '+unit+'</b><small>'+esc(note||'')+'</small><i style="width:'+list.length*100/max+'%"></i></button>').join(''):empty
+}
+function analysis({a,b,p,u,valid,items,works,added}){
+ const prev=range(items,'b',p,u),cats=Array.from(new Set([...works,...prev].map(x=>x.type))).map(t=>{
+ let rs=works.filter(x=>x.type===t),pr=prev.filter(x=>x.type===t).length,meas=rs.filter(x=>x.a!=null);
+ return [t,rs,(valid?delta(rs.length,pr,true,'項'):'上期資料不足')+(meas.length?' · 平均 '+(meas.reduce((s,x)=>s+x.b-x.a,0)/meas.length).toFixed(1)+' 天':'')]
+ }).sort((x,y)=>y[1].length-x[1].length);
+ const dup=[];
+ for(let [,group] of bucket(items.filter(x=>x.loc&&x.a!=null&&!['待分類','其他','未分類'].includes(x.type)),x=>x.loc+' / '+x.type)){
+ let hit=new Map();for(let x of range(group,'a',a,b)){
+ let earlier=group.filter(z=>z.id!==x.id&&z.b!=null&&z.b<x.a&&x.a-z.b<=30).sort((l,r)=>r.b-l.b)[0];if(earlier){hit.set(x.id,x);hit.set(earlier.id,earlier)}
+ }if(hit.size)dup.push([group[0].loc+' / '+group[0].type,[...hit.values()],'含前案'])
+ }
+ const cohort=range(items,'a',a,b),closed=cohort.filter(x=>!x.open);
+ let high=bucket(added.filter(x=>x.loc),x=>x.loc).slice(0,10);
+ return '<div class="ogrid">'+panel('完工類別與上期比較',ranks(cats,'項'),'按結案日統計，平均天數以報修至結案的日曆日差計。')+'<div>'+panel('高頻報修位置',ranks(high),'依新增案件數排序，最多顯示十處。')+panel('30 天內疑似再報',ranks(dup),'同位置、同類別，前案結案次日起算。點開核對，未分類與同一整修案不列入。')+'</div></div><h3>依報修日追蹤</h3><p>期間報修工項已結案 '+closed.length+' / '+cohort.length+' 項　'+(cohort.length?(closed.length*100/cohort.length).toFixed(1)+'%':'—')+'</p>'
+}
+function workload({a,b,added,works}){
+ const turns=added.filter(x=>x.c.turnoverId),rooms=new Set(turns.map(x=>x.loc).filter(Boolean)),jobs=turns.flatMap(x=>x.list),finished=works.filter(x=>x.c.turnoverId);
+ let people=new Map();
+ if(localStorage.getItem('adminRole')==='super')for(let x of works)for(let n of new Set(String(x.c.closerName||'未填寫').split(/[、,，;；]/).map(x=>x.trim()).filter(Boolean))){
+ if(!people.has(n))people.set(n,[]);people.get(n).push(x)}
+ let first=iso(a).slice(0,7),end=iso(b).slice(0,7);if(!heat||heat<first||heat>end)heat=end;
+ let [y,m]=heat.split('-').map(Number),start=day(y,m,1),stop=day(y,m+1,1),max=1,counts=Array.from({length:stop-start},(_,i)=>added.filter(x=>x.a===start+i));for(let l of counts)max=Math.max(max,l.length);
+ let cal='<div class="ocalnav"><button data-shift="-1" aria-label="上個月" '+(heat===first?'disabled':'')+'>‹</button>'+heat+'<button data-shift="1" aria-label="下個月" '+(heat===end?'disabled':'')+'>›</button></div><div class="ocal">'+Array.from('一二三四五六日').map(x=>'<span>'+x+'</span>').join('')+'<span style="display:none"></span>';
+ counts.forEach((list,i)=>{let d=start+i,title=ds(d)+' 新增 '+list.length+' 件',off=d<a||d>b||d>today()||d<db.start;
+ cal+='<button style="'+(!i?'grid-column:'+((start+3)%7+1)+';':'')+'--int:'+(.04+list.length/max*.42)+'" title="'+(off?'未納入':title)+'" aria-label="'+(off?ds(d)+' 未納入':title)+'" '+(off?'disabled':link(title,list))+'>'+(i+1)+'<b>'+(off?'—':list.length)+'</b></button>'});
+ return '<div class="ogrid">'+panel('報修熱力日曆',cal+'</div>','下方數字為當天新增件數，顏色越深代表越集中。')+'<div>'+panel('雅舍退租整修','<div class="oturn">'+[['新增整修案',turns],['涉及房間',null,rooms.size],['新增案內工項',jobs],['期間完成工項',finished]].map(([l,r,n])=>'<button '+(r?link(l,r):'disabled')+'>'+l+'<b>'+(n??r.length)+'</b></button>').join('')+'</div>', '新增整修案平均每房 '+(rooms.size?(jobs.filter(x=>x.loc).length/rooms.size).toFixed(1):'—')+' 項，完成工項含前期案件。')+
+ (localStorage.getItem('adminRole')==='super'?panel('人員完成工項',ranks([...people].sort((a,b)=>b[1].length-a[1].length).map(([n,l])=>[n,l,bucket(l,x=>x.type).slice(0,2).map(([k,r])=>k+' '+r.length).join(' · ')]),'項'),'共同結案分別列入參與人員，總工項只計一次。'):'')+'</div></div>'
+}
+function paint(){
+ if(currentPageId!=='dash')return;
+ let r=period(),scope=currentAreaDashFilter,stamp=JSON.stringify([r,scope,tab,heat,version,localStorage.getItem('adminRole'),failed]);
+ root.classList.toggle('invalid-period',!r||r.a>today());
+ if(!r||r.a>today()){info.textContent='請選擇有效的起訖日期，起日不可晚於今天。';charts.forEach(x=>x.replaceChildren());last='';return}
+ if(!db||tab===3)return;
+ info.textContent=(scope==='all'?'全園區':scope)+'　'+span(r.a,r.b)+(db.bad?'　有 '+db.bad+' 項日期不完整，缺漏日期不計入相應統計。':'')+(failed?'　歷史同步失敗，顯示上次結果。':'');
+ if(stamp===last)return;
+ let cases=db.cases.filter(x=>scope==='all'||x.area===scope),items=db.items.filter(x=>scope==='all'||x.area===scope),{a,b}=r;
+ links=[];const ctx={...r,cases,items,added:range(cases,'a',a,b),done:range(cases,'b',a,b),works:range(items,'b',a,b),opens:cases.filter(x=>x.open),valid:db.start<=r.p};
+ charts[tab].innerHTML=[overview,analysis,workload][tab](ctx);
+ last=stamp;
+ if(!matchMedia('(prefers-reduced-motion:reduce)').matches)charts[tab].querySelectorAll('[data-count]').forEach(e=>{let t=performance.now();function tick(n){if(!e.isConnected)return;let f=Math.min(1,Math.max(0,(n-t)/420));e.textContent=fmt(Math.round(+e.dataset.count*(1-(1-f)**3)));if(f<1)requestAnimationFrame(tick)}requestAnimationFrame(tick)})
+}
+function choose(i){
+ tab=i;panes.forEach((p,j)=>{p.hidden=i!==j;nav.querySelector('[data-tab="'+j+'"]').setAttribute('aria-pressed',String(i===j))});
+ bar.hidden=info.hidden=i===3;paint()
+}
+function presentation(on){
+ document.body.classList.toggle('opsFull',on);el('opsScreen').textContent=on?'退出簡報':'⛶ 簡報模式';
+ if(on){choose(0);window.scrollTo(0,0);document.documentElement.requestFullscreen?.().catch(()=>{})}
+ else if(document.fullscreenElement===document.documentElement)document.exitFullscreen().catch(()=>{})
+}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('opsFull'))presentation(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('opsFull'))presentation(false)});
+root.addEventListener('click',e=>{
+ let b=e.target.closest('button');if(!b)return;
+ const d=b.dataset;
+ if(d.tab!=null)choose(+d.tab);
+ if(b.id==='opsScreen')presentation(!document.body.classList.contains('opsFull'));
+ if(d.areaIndex!=null){q('.dash-area-row').querySelectorAll('button')[+d.areaIndex+1].click();choose(1)}
+ if(d.shift){let [y,m]=heat.split('-').map(Number);heat=iso(day(y,m+Number(d.shift),1)).slice(0,7);paint()}
+ if(d.detail!=null){
+ let [title,list]=links[+d.detail],rows=list.flatMap(x=>x.list||[x]).map(x=>x.c);
+ openDrillModal(title,rows);el('drillTitle').textContent=title+' · '+(list[0]?.list?list.length+' 案 / ':'')+rows.length+' 項'
+ }
+});
+for(let event of ['focusin','pointerover'])root.addEventListener(event,e=>{let b=e.target.closest('.oplot button[title]');if(b)el('opRead').textContent=b.title});
+report.title='依所選日期匯出全園區報告';report.textContent='↓ 全園區報告';report.onclick=()=>{let r=period();if(!r||r.a>today())return showToast('請先選擇有效期間');openExportModal();setExportRange('custom',document.querySelector('#exportModal .export-range-btn[onclick*="custom"]'));el('exportDateFrom').value=iso(r.a);el('exportDateTo').value=iso(r.b)};
+let sig=()=>JSON.stringify([dashboardVersions?.cases,dashboardVersions?.archive]);
+async function sync(){
+ if(currentPageId!=='dash'||busy)return;
+ if(db&&version===sig()){paint();return}
+ const id=epoch,rev=sig();busy=true;
+ info.textContent='正在彙整報修紀錄…';
+ try{
+ const rows=await loadFullHistoryCases_(true);
+ if(epoch!==id)return;
+ db=model(rows);version=rev;failed=false;last='';paint()
+ }catch(err){if(epoch===id){failed=true;if(db)paint();else info.textContent='歷史資料尚未載入，請點重新整理。'} }
+ finally{if(epoch===id){busy=false;if(rev!==sig())sync()}}
+}
+window.ops31={sync,paint,refresh(){version=''},clear(){epoch++;busy=false;db=null;version=last='';links=[];fullHistoryCasesCache_=null;charts.forEach(x=>x.replaceChildren());info.textContent='';choose(0);if(document.body.classList.contains('opsFull'))presentation(false)}};
+choose(0);
+})();
+</script>
 </body></html>
 
 
