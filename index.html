@@ -7019,6 +7019,20 @@ function trend(y,cases){
  '<svg viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">'+[2,3].map(j=>{let d='',dots='';series[j].forEach((v,i)=>{if(v==null)return;let x=50+100*i,h=120-120*v/max;d+=(series[j][i-1]==null?'M':'L')+x+' '+h;dots+='<circle cx="'+x+'" cy="'+h+'" r="3"/>'});return '<g fill="'+(j===2?'#c6adff':'#b9c2d9')+'"><path d="'+d+'" stroke="'+(j===2?'#c6adff':'#b9c2d9')+'" fill="none" vector-effect="non-scaling-stroke" stroke-width="2" '+(j===3?'stroke-dasharray="4 4"':'')+'/>'+dots+'</g>'}).join('')+'</svg></div>';
  return panel(y+' 年案件趨勢',body+'<div id="opRead" class="onote" aria-live="polite">數字為新增件數，點月份查看新增明細</div>','未結依報修日與結案日回推，本月截至今日。')
 }
+function roomReport27(data,a,b,p,u){
+ const d=data.days,keys=Object.keys(d).sort(),stamp=k=>Date.parse(k)/86400000,valid=k=>Number.isFinite(d[k]?.[0])&&Number.isFinite(d[k]?.[3]),range=(l,h)=>keys.filter(k=>stamp(k)>=l&&stamp(k)<=h),selected=range(a,b),arr=selected.filter(valid),sum=(s,i)=>s.length?s.reduce((n,k)=>n+d[k][i],0):null,fmt=n=>n==null?'—':n.toLocaleString('zh-TW'),rate=s=>sum(s,0)?(100*sum(s,3)/sum(s,0)).toFixed(2):'—',ok=k=>d[k][1]>0&&d[k][0]<=d[k][1],ss=arr.filter(ok),pct=q=>sum(q,1)?(sum(q,0)*100/sum(q,1)).toFixed(1)+'%':'—',tag=(t,n)=>'<div style="padding:10px;background:#85bec018;border:1px solid #90bfca38;border-radius:12px;font-size:14px">'+t+'<div style="font-size:24px;font-weight:750">'+n+'</div></div>';
+ if(!arr.length)return '所選期間沒有可配對的實際住宿與客房案件。僅統計已結束的營運日。';
+ const offset=k=>new Date((stamp(k)-a+p)*86400000).toISOString().slice(0,10),common=arr.filter(k=>stamp(offset(k))<=u&&valid(offset(k))),before=common.map(offset),diff=+rate(common)-Number(rate(before)),eligible=common.length>=7&&Number.isFinite(diff);
+ const row=(n,q)=>'<tr>'+[n,q.length,fmt(sum(q,0)),fmt(sum(q,3)),rate(q)].map(s=>'<td style="padding:6px;white-space:nowrap;text-align:right">'+s+'</td>').join('')+'</tr>',table=body=>'<div style="overflow:auto;max-height:300px"><table style="width:100%;font-size:14px;color:inherit"><thead><tr>'+['範圍','天數','間夜','客房案','每百間夜'].map(s=>'<th style="text-align:right;white-space:nowrap;padding:6px">'+s+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
+ return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px">'+tag('每百間夜報修',rate(arr))+tag('客房新增案件',fmt(sum(arr,3)))+tag('實際住宿間夜',fmt(sum(arr,0)))+tag('實際住房率',pct(ss))+'</div><p style="font-size:14px;line-height:1.65">同日可比 '+arr.length+' 天 ／ 選取 '+(b-a+1)+' 天。住房率另採 '+ss.length+' 天，已扣維修房。<br>'+(eligible?'前後期對齊 '+common.length+' 天，每百間夜 '+rate(before)+' → '+rate(common)+' 件。':'同位置可比較的日期或間夜不足，暫不判斷增減。')+'</p><details><summary style="cursor:pointer;padding:8px 0">住房量分組與每日明細</summary>'+table(row('本期配對',common)+row('前期配對',before)+row('住房率 ≥80%',ss.filter(k=>d[k][0]/d[k][1]>=.8))+row('住房率 <80%',ss.filter(k=>d[k][0]/d[k][1]<.8))+arr.slice().reverse().map(k=>row(k,[k])).join(''))+'<p style="font-size:13px">以會館客房新增案除以相同日期實際住宿間夜 × 100。整併案計一次，排除公區、其他場域及額外派工。報修日可能晚於故障日，不能據此認定住客造成損壞。80% 僅作分組參考。更新 '+data.asOf+'</p></details>'
+}
+
+var sharedRoom27;
+function loadRoom27(){
+ if(!sharedRoom27||Date.now()-sharedRoom27.at>900000)sharedRoom27={at:Date.now(),promise:fetch('https://aspire-resort.sq8tkgmw8g.chatgpt.site/ops27.json',{credentials:'omit',signal:AbortSignal.timeout(16000)}).then(r=>r.json()).then(q=>{if(!q.days||!/^[\d: -]+$/.test(q.asOf)||Object.keys(q.days).some(k=>!/^\d{4}-\d\d-\d\d$/.test(k)||!Array.isArray(q.days[k])||!q.days[k].every(v=>v===null||Number.isFinite(v))))throw Error();return q}).catch(e=>{sharedRoom27=null;throw e})};
+ return sharedRoom27.promise
+}
+
 function overview(ctx){
  const {a,b,p,u,y,cases,items,added,done,opens,works,valid}=ctx;
  const cut=today()-Number(iso(today()).slice(-2)),before=cases.filter(x=>x.a!=null&&x.a<=cut&&(x.open||x.b>cut)).length;
@@ -7078,6 +7092,12 @@ function paint(){
  let cases=db.cases.filter(x=>scope==='all'||x.area===scope),items=db.items.filter(x=>scope==='all'||x.area===scope),{a,b}=r;
  links=[];const ctx={...r,cases,items,added:range(cases,'a',a,b),done:range(cases,'b',a,b),works:range(items,'b',a,b),opens:cases.filter(x=>x.open),valid:db.start<=r.p};
  charts[tab].innerHTML=[overview,analysis,workload][tab](ctx);
+ if(tab===0&&(scope==='all'||scope==='會館')){
+ const el=document.createElement('div');el.style.gridColumn='1 / -1';charts[tab].append(el);
+ el.innerHTML=panel('會館客房 · 住宿與報修','正在取得住宿摘要…');
+ loadRoom27().then(q=>{if(el.isConnected)el.innerHTML=panel('會館客房 · 住宿與報修',roomReport27(q,a,b,r.p,r.u))}).catch(()=>{el.innerHTML=panel('會館客房 · 住宿與報修','住宿摘要暫無法取得，原案件統計仍可使用。')})
+ }
+
  last=stamp;
  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)charts[tab].querySelectorAll('[data-count]').forEach(e=>{let t=performance.now();function tick(n){if(!e.isConnected)return;let f=Math.min(1,Math.max(0,(n-t)/420));e.textContent=fmt(Math.round(+e.dataset.count*(1-(1-f)**3)));if(f<1)requestAnimationFrame(tick)}requestAnimationFrame(tick)})
 }
